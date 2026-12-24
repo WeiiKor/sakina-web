@@ -50,7 +50,7 @@ export const TR = {
   'Marron': 'Kahve',
   'Auto': 'Otomatik',
   'Changer de lieu': 'Konumu değiştir',
-  'Les horaires dépendent de l’endroit où tu te trouves. Ta position reste sur cet appareil ; elle ne sert en ligne qu’à chercher les mosquées voisines, quand tu ouvres cette rubrique.': 'Vakitler bulunduğun yere göre değişir. Konumun bu cihazda kalır; çevrimiçi olarak yalnız Camiler bölümünü açtığında yakındaki camileri aramak için kullanılır.',
+  'Les horaires dépendent de l’endroit où tu te trouves. Ta position reste sur cet appareil ; elle ne sert en ligne qu’à trouver le nom de ta ville et les mosquées voisines.': 'Vakitler bulunduğun yere göre değişir. Konumun bu cihazda kalır; çevrimiçi olarak yalnız şehrinin adını ve yakındaki camileri bulmak için kullanılır.',
   'Utiliser ma position': 'Konumumu kullan',
   'Recherche de ta position…': 'Konumun aranıyor…',
   'Recherche…': 'Aranıyor…',

@@ -8,7 +8,7 @@ import {
 } from './prayer-times.js';
 import { DAILY_PRAYERS, today, timesFor, nextPrayer } from './schedule.js';
 import { bellButton } from './alerts-view.js';
-import { locate, searchCity, nearbyMosques } from './mosques.js';
+import { locate, withCity, UNNAMED, searchCity, nearbyMosques } from './mosques.js';
 
 const STALE_DAYS = 21;
 
@@ -65,7 +65,7 @@ export function placePicker(onpick) {
         const button = e.currentTarget;
         button.disabled = true;
         status.textContent = t('Recherche de ta position…');
-        try { pick(await locate()); } catch (error) { status.textContent = t(error.message); button.disabled = false; }
+        try { pick(await withCity(await locate())); } catch (error) { status.textContent = t(error.message); button.disabled = false; }
       },
     }, icon('pin'), 'Utiliser ma position'),
     h('form', {
@@ -248,7 +248,7 @@ export function renderPrayer(root, [tool] = []) {
       root.replaceChildren(
         h('header', { class: 'page-head' }, h('h1', {}, 'Horaires')),
         h('div', { class: 'welcome stack' },
-          h('p', {}, 'Les horaires dépendent de l’endroit où tu te trouves. Ta position reste sur cet appareil ; elle ne sert en ligne qu’à chercher les mosquées voisines, quand tu ouvres cette rubrique.'),
+          h('p', {}, 'Les horaires dépendent de l’endroit où tu te trouves. Ta position reste sur cet appareil ; elle ne sert en ligne qu’à trouver le nom de ta ville et les mosquées voisines.'),
           placePicker(draw)));
       return;
     }
@@ -313,7 +313,19 @@ export function renderPrayer(root, [tool] = []) {
             segmented('Apparence', [['light', 'Beige'], ['dark', 'Marron'], ['auto', 'Auto']], settings.theme, (theme) => { save({ theme }); applyTheme(theme); })))));
   };
 
+  // Position enregistrée sans nom (hors ligne, ou depuis la rubrique Mosquées) : on cherche la ville.
+  const nameCity = async () => {
+    const before = settings.place;
+    if (before?.name !== UNNAMED) return;
+    const place = await withCity(before);
+    if (place.name === UNNAMED || settings.place !== before) return;
+    save({ place });
+    if (!closed) draw();
+  };
+  let closed = false;
+
   draw();
+  nameCity();
 
   const tick = () => {
     if (!settings.place || document.hidden) return;
@@ -322,7 +334,7 @@ export function renderPrayer(root, [tool] = []) {
     if (el) el.textContent = t(countdown(next.at - Date.now()));
   };
   const timer = setInterval(tick, 5000);
-  const wake = () => { if (!document.hidden) draw(); };
+  const wake = () => { if (!document.hidden) { draw(); nameCity(); } };
   document.addEventListener('visibilitychange', wake);
-  return () => { clearInterval(timer); document.removeEventListener('visibilitychange', wake); };
+  return () => { closed = true; clearInterval(timer); document.removeEventListener('visibilitychange', wake); };
 }

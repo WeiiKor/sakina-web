@@ -7,11 +7,14 @@ import { NATIVE, nativePosition } from './native.js';
 const CACHE_KEY = 'sakina.mosques-2';
 const CACHE_MS = 7 * 864e5;
 
+/** Nom d’une position dont on ne connaît pas encore la ville. */
+export const UNNAMED = 'Ma position';
+
 /** Position GPS, arrondie à ~100 m : largement assez précis pour les horaires. */
 export function locate(maximumAge = 600000) {
   return new Promise((resolve, reject) => {
     const found = (coords) => resolve({
-      name: 'Ma position',
+      name: UNNAMED,
       lat: Number(coords.latitude.toFixed(3)),
       lon: Number(coords.longitude.toFixed(3)),
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -28,6 +31,15 @@ export function locate(maximumAge = 600000) {
         : 'Position introuvable pour le moment.')),
       { timeout: 15000, maximumAge });
   });
+}
+
+/** Remplace « Ma position » par le nom de la ville. Sans réseau, le lieu est rendu tel quel. */
+export async function withCity(place) {
+  if (place.name !== UNNAMED) return place;
+  try {
+    const { address: a = {} } = await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&accept-language=${LANG}&lat=${place.lat}&lon=${place.lon}`, { timeout: 6000 });
+    return { ...place, name: a.city || a.town || a.village || a.municipality || a.hamlet || a.county || UNNAMED };
+  } catch { return place; }
 }
 
 export async function searchCity(name) {

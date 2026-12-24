@@ -5,7 +5,7 @@ import { settings, save } from './store.js';
 import { LANG, LOCALE, t } from './i18n.js';
 import { DAILY_PRAYERS, timesFor, mainTime, aroundNow } from './schedule.js';
 import { clock } from './prayer-times.js';
-import { locate, distanceKm } from './mosques.js';
+import { locate, withCity, distanceKm } from './mosques.js';
 import { hijri, eventOn, fastingDay, hijriMonth, upcomingEvents, ramadan, qibla, KAABA, zakat } from './calendar.js';
 
 const head = (title, back = '#/prieres') => h('header', { class: 'page-head sub' },
@@ -71,7 +71,7 @@ function qiblaPage(root) {
       h('p', { class: 'muted' }, `${Math.round(distanceKm(place, KAABA)).toLocaleString(LOCALE)} km de La Mecque, depuis ${place.name}`),
       h('div', { class: 'row wrap' },
         h('button', { type: 'button', class: 'btn primary', onclick: enable }, 'Activer la boussole'),
-        h('button', { type: 'button', class: 'btn', onclick: async () => { try { place = await locate(30000); draw(); } catch (e) { toast(e.message); } } }, icon('pin'), 'Ma position')),
+        h('button', { type: 'button', class: 'btn', onclick: async () => { try { place = await withCity(await locate(30000)); draw(); } catch (e) { toast(e.message); } } }, icon('pin'), 'Ma position')),
       h('p', { class: 'muted note' }, 'Pose le téléphone à plat, loin du métal et des aimants. En cas de doute, fais un « 8 » avec l’appareil pour recalibrer la boussole.')));
   };
   draw();
