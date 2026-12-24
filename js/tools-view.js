@@ -6,6 +6,7 @@ import { LANG, LOCALE, t } from './i18n.js';
 import { DAILY_PRAYERS, timesFor, mainTime, aroundNow } from './schedule.js';
 import { clock } from './prayer-times.js';
 import { locate, withCity, distanceKm } from './mosques.js';
+import { CURRENCIES, KARATS, metalPrices } from './metals.js';
 import { hijri, eventOn, fastingDay, hijriMonth, upcomingEvents, ramadan, qibla, KAABA, zakat } from './calendar.js';
 
 const head = (title, back = '#/prieres') => h('header', { class: 'page-head sub' },
@@ -195,30 +196,73 @@ function trackerPage(root) {
 
 /* ---------- Zakat ---------- */
 
+const RATE_MS = 6 * 3600e3; // au-delà, on redemande le cours
+
 function zakatPage(root) {
   const v = settings.zakat;
-  const money = (n) => n.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const currency = () => settings.zakat.currency || (LANG === 'tr' ? 'TRY' : 'EUR');
+  const auto = () => settings.zakat.auto !== false;
+  const money = (n) => n.toLocaleString(LOCALE, { style: 'currency', currency: currency() });
   const result = h('div', { class: 'card stack', role: 'status' });
   const draw = () => {
     const { net, nisab, due } = zakat(settings.zakat);
     result.replaceChildren(
       h('p', { class: 'muted' }, 'Zakat à verser'), h('p', { class: 'big num' }, money(due)),
       h('p', {}, !nisab ? 'Indique le prix du gramme pour calculer le nisab.' : due ? 'Ton épargne nette atteint le nisab.' : 'Ton épargne nette est sous le nisab : pas de zakat due.'),
-      h('p', { class: 'muted num' }, `Épargne nette : ${money(net)}`), nisab > 0 && h('p', { class: 'muted num' }, `Nisab : ${money(nisab)}`));
+      h('p', { class: 'muted num' }, `Épargne nette : ${money(net)}`), nisab > 0 ? h('p', { class: 'muted num' }, `Nisab : ${money(nisab)}`) : '');
   };
   const set = (patch) => { save({ zakat: { ...settings.zakat, ...patch } }); draw(); };
-  const field = (key, label) => h('label', { class: 'setting' }, h('span', {}, label),
-    h('input', { type: 'number', class: 'field short', min: 0, step: 'any', inputmode: 'decimal', value: v[key] ?? '', oninput: (e) => set({ [key]: e.target.value }) }));
+  const input = (key) => h('input', { type: 'number', class: 'field short', min: 0, step: 'any', inputmode: 'decimal', value: v[key] ?? '', oninput: (e) => set({ [key]: e.target.value }) });
+  const field = (key, label, control = input(key)) => h('label', { class: 'setting' }, h('span', {}, label), control);
+  const choice = (key, options, value, onchange) => {
+    const select = h('select', { class: 'field short', onchange: (e) => onchange(e.target.value) }, options.map(([id, name]) => h('option', { value: id }, name)));
+    select.value = value;
+    return select;
+  };
+
+  const prices = { goldPrice: input('goldPrice'), silverPrice: input('silverPrice') };
+  const status = h('p', { class: 'muted note', role: 'status' });
+  const say = (text) => { status.textContent = t(text); };
+  const known = () => { const { rate } = settings.zakat; return rate?.currency === currency() ? rate : null; };
+  const sayDate = () => say(`Cours du ${date(Date.parse(known().date), { day: 'numeric', month: 'long', year: 'numeric' })}`);
+  const showPrices = () => {
+    for (const [key, el] of Object.entries(prices)) { el.disabled = auto(); el.value = settings.zakat[key] ?? ''; }
+  };
+  const follow = async (force = false) => {
+    showPrices();
+    if (!auto()) { say(''); return; }
+    if (!force && known() && Date.now() - known().at < RATE_MS) { sayDate(); return; }
+    const asked = currency();
+    say('Mise à jour du cours…');
+    try {
+      const { gold, silver, date: day } = await metalPrices(asked);
+      if (!auto() || asked !== currency()) return;
+      set({ goldPrice: gold.toFixed(2), silverPrice: silver.toFixed(3), rate: { currency: asked, date: day, at: Date.now() } });
+      showPrices();
+      sayDate();
+    } catch {
+      if (!auto() || asked !== currency()) return;
+      say(known() ? 'Cours du jour indisponible : le dernier cours connu est gardé.' : 'Cours du jour indisponible. Vérifie la connexion ou saisis le prix toi-même.');
+    }
+  };
+
   root.replaceChildren(head('Zakat'), h('div', { class: 'two-cols' },
     h('div', { class: 'card stack' },
-      field('cash', 'Argent (comptes et espèces)'), field('gold', 'Or, en grammes'), field('silver', 'Argent métal, en grammes'),
+      field('currency', 'Monnaie', choice('currency', CURRENCIES.map((c) => [c, c]), currency(), (c) => { set({ currency: c, goldPrice: '', silverPrice: '', rate: null }); follow(); })),
+      field('cash', 'Argent (comptes et espèces)'), field('gold', 'Or, en grammes'),
+      field('karat', 'Titre de ton or', choice('karat', KARATS.map((k) => [k, `${k} carats`]), v.karat || 24, (karat) => set({ karat: Number(karat) }))),
+      field('silver', 'Argent métal, en grammes'),
       field('stock', 'Marchandises et placements'), field('owed', 'Argent que l’on te doit'), field('debts', 'Dettes à payer'),
       h('h2', {}, 'Nisab'),
       segmented('Nisab', [['gold', 'Or (85 g)'], ['silver', 'Argent (595 g)']], v.basis || 'gold', (basis) => set({ basis })),
-      field('goldPrice', 'Prix du gramme d’or'), field('silverPrice', 'Prix du gramme d’argent')),
+      h('label', { class: 'setting switch' }, h('span', {}, 'Cours automatique', h('small', { class: 'muted' }, 'Prix du jour, mis à jour quand tu ouvres cette page')),
+        h('input', { type: 'checkbox', role: 'switch', checked: auto(), onchange: (e) => { set({ auto: e.target.checked }); follow(true); } })),
+      field('goldPrice', 'Gramme d’or pur (24 carats)', prices.goldPrice), field('silverPrice', 'Gramme d’argent pur', prices.silverPrice), status),
     h('div', { class: 'stack' }, result,
-      h('p', { class: 'muted note' }, 'Calcul : 2,5 % de l’épargne nette, si elle est restée au-dessus du nisab pendant une année lunaire. Les avis diffèrent sur les bijoux portés, les dettes et les placements : demande conseil à une personne de science. Rien n’est envoyé en ligne.'))));
+      h('p', { class: 'muted note' }, 'Calcul : 2,5 % de l’épargne nette, si elle est restée au-dessus du nisab pendant une année lunaire. Les avis diffèrent sur les bijoux portés, les dettes et les placements : demande conseil à une personne de science.'),
+      h('p', { class: 'muted note' }, 'Tes montants restent sur cet appareil : seul le cours du jour est téléchargé. C’est un cours indicatif, qui peut différer du prix pratiqué dans ton pays.'))));
   draw();
+  follow();
 }
 
 /* ---------- Tasbih libre ---------- */

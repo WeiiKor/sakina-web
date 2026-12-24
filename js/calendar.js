@@ -94,9 +94,10 @@ export function pathToKaaba(from, steps = 96) {
 export const NISAB = { gold: 85, silver: 595 }; // grammes
 
 /** Zakat sur l'épargne : 2,5 % si le net atteint le nisab. */
+/** Les prix sont ceux du métal pur ; karat ramène l’or possédé à son poids d’or pur. */
 export function zakat(v) {
   const n = (k) => Math.max(0, Number(v[k]) || 0);
-  const total = n('cash') + n('gold') * n('goldPrice') + n('silver') * n('silverPrice') + n('stock') + n('owed');
+  const total = n('cash') + n('gold') * ((Number(v.karat) || 24) / 24) * n('goldPrice') + n('silver') * n('silverPrice') + n('stock') + n('owed');
   const net = Math.max(0, total - n('debts'));
   const nisab = v.basis === 'silver' ? NISAB.silver * n('silverPrice') : NISAB.gold * n('goldPrice');
   return { net, nisab, due: nisab > 0 && net >= nisab ? net * 0.025 : 0 };
