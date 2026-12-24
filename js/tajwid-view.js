@@ -1,16 +1,41 @@
-import { h, ar, segmented, fold } from './ui.js';
+import { h, ar, icon, segmented, fold, openPanel, closePanel, loading, failure } from './ui.js';
 import { settings, save } from './store.js';
 import { LANG, OWN_NAME } from './i18n.js';
 import { CATEGORIES, RULES } from './tajwid-rules.js';
+import { surahs, getVerse, versePhonetic } from './quran.js';
+import { verseText } from './quran-view.js';
+import { recite } from './recitation.js';
 
 const LANGS = [['fr', OWN_NAME], ['ar', 'العربية'], ['both', 'Les deux']];
+
+/** Volet : le verset de l'exemple, sans quitter la page. */
+async function openVerse(ref) {
+  const [id, ayah] = ref.split(':').map(Number);
+  const body = h('div', { class: 'stack example-verse' }, loading());
+  openPanel(`Verset ${ref}`, body);
+  try {
+    const [all, verse] = await Promise.all([surahs(), getVerse(ref)]);
+    const surah = all[id - 1];
+    body.replaceChildren(...[
+      h('h3', {}, `${surah.name}, verset ${ayah}`),
+      verseText(verse),
+      LANG !== 'ar' && h('p', { class: 'phonetic', lang: 'ar-Latn' }, versePhonetic(verse)),
+      verse.meaning && h('p', { class: 'translation' }, verse.meaning),
+      h('div', { class: 'row wrap' },
+        h('button', { type: 'button', class: 'btn primary', onclick: () => recite(surah, ayah, ayah) }, icon('play'), 'Écouter le verset'),
+        h('a', { class: 'btn', href: `#/coran/${id}/${ayah}`, onclick: closePanel }, 'Ouvrir dans le Coran')),
+    ].filter(Boolean));
+  } catch {
+    body.replaceChildren(failure('Impossible de charger ce verset. Vérifie la connexion.', () => openVerse(ref)));
+  }
+}
 
 function example([text, ref], rule) {
   const color = rule.color ? `color:var(--tj-${rule.id})` : null;
   // Les voyelles qui suivent le crochet appartiennent à la dernière lettre colorée.
   const pieces = text.replace(/\](\p{M}+)/gu, '$1]').split(/(\[[^\]]+\])/).filter(Boolean).map((p) =>
     p.startsWith('[') ? h('span', { style: color, class: rule.color ? null : 'mark' }, p.slice(1, -1)) : p);
-  return h('a', { class: 'example', href: `#/coran/${ref.replace(':', '/')}`, 'aria-label': `Voir le verset ${ref}` },
+  return h('button', { type: 'button', class: 'example', onclick: () => openVerse(ref), 'aria-label': `Voir le verset ${ref}` },
     h('span', { class: 'quran', lang: 'ar', dir: 'rtl' }, pieces),
     h('span', { class: 'ref' }, ref));
 }

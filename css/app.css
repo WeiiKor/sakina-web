@@ -336,7 +336,8 @@ a { color: var(--accent); }
 .facts dd { font-weight: 600; }
 .facts dd.ar { font-size: 1.125rem; line-height: 1.6; font-weight: 400; }
 .examples { display: flex; flex-wrap: wrap; gap: 8px; }
-.example { display: inline-flex; align-items: center; gap: 12px; padding: 2px 14px; border-radius: 11px; background: var(--bg); color: inherit; text-decoration: none; --quran-size: 25px; }
+.example { display: inline-flex; align-items: center; gap: 12px; padding: 2px 14px; border-radius: 11px; background: var(--bg); color: inherit; text-decoration: none; border: 0; font: inherit; cursor: pointer; --quran-size: 25px; }
+.example-verse { --quran-size: 30px; }
 .example .ref { font-size: 0.8125rem; color: var(--muted); }
 .example .mark { text-decoration: underline 2px var(--accent); text-underline-offset: 0.45em; text-decoration-skip-ink: none; }
 

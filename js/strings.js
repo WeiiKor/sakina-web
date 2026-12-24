@@ -145,6 +145,9 @@ export const TR_EN_AR = [
   ['Al-Hakim et al-Bayhaqi. Jugé authentique par al-Albani ; d’autres savants y voient une parole du compagnon Abou Sa‘id al-Khoudri.', 'Hâkim ve Beyhakî. Elbânî sahih saymıştır; bazı âlimler sahâbî Ebû Saîd el-Hudrî’nin sözü kabul eder.', 'Al-Hakim and al-Bayhaqi. Graded authentic by al-Albani; other scholars consider it a saying of the companion Abu Sa‘id al-Khudri.', 'رواه الحاكم والبيهقي وصححه الألباني، ورجح آخرون أنه موقوف على أبي سعيد الخدري.'],
   ['Tafsirs à télécharger', 'İndirilecek tefsirler', 'Tafsirs to download', 'تفاسير للتنزيل'],
 
+  ['Écouter le verset', 'Ayeti dinle', 'Listen to the verse', 'استمع إلى الآية'], ['Ouvrir dans le Coran', 'Kur’an’da aç', 'Open in the Quran', 'افتح في القرآن'],
+  ['Impossible de charger ce verset. Vérifie la connexion.', 'Bu ayet yüklenemedi. Bağlantını kontrol et.', 'This verse could not be loaded. Check your connection.', 'تعذر تحميل هذه الآية. تحقق من الاتصال.'],
+
   // Version native
   ['Tu reçois la notification même app fermée. L’adhan y dure 29 secondes au plus, limite fixée par Apple : touche-la aussitôt pour l’entendre en entier. En mode silencieux, l’iPhone reste muet.', 'Bildirim uygulama kapalıyken de gelir. Ezan bildirimde en fazla 29 saniye sürer, bu Apple’ın sınırıdır: tamamını dinlemek için hemen dokun. Sessiz modda iPhone ses çıkarmaz.', 'You get the notification even when the app is closed. The adhan lasts 29 seconds at most, a limit set by Apple: tap it right away to hear it in full. In silent mode, the iPhone stays silent.', 'يصلك الإشعار حتى والتطبيق مغلق. لا يتجاوز الأذان فيه ٢٩ ثانية وهو حد تفرضه Apple: المسه فورًا لسماعه كاملًا. في الوضع الصامت يبقى الآيفون صامتًا.'],
   ['Tu reçois la notification même app fermée. Touche-la pour ouvrir la bonne page.', 'Bildirim uygulama kapalıyken de gelir. Doğru sayfayı açmak için dokun.', 'You get the notification even when the app is closed. Tap it to open the right page.', 'يصلك الإشعار حتى والتطبيق مغلق. المسه لفتح الصفحة المناسبة.'],
@@ -201,6 +204,7 @@ export const PATTERNS = [
   [/^Horaires de la mosquée saisis il y a (\d+) jours\. .*$/, null, `Mosque times entered ${S(1)} days ago. Check that they are still right.`, `أُدخلت مواقيت المسجد قبل ${S(1)} يومًا. تأكد من صحتها.`],
   [/^Y aller : (.+), avec (.+)$/, null, `Directions to ${S(1)} with ${S(2)}`, `الاتجاهات إلى ${S(1)} عبر ${S(2)}`],
   [/^Voir (.+) sur la carte$/, null, `Show ${S(1)} on the map`, `عرض ${S(1)} على الخريطة`],
+  [/^Verset (\d+:\d+)$/, `Ayet ${S(1)}`, `Verse ${S(1)}`, `الآية ${S(1)}`],
   [/^Voir le verset (.+)$/, null, `See verse ${S(1)}`, `عرض الآية ${S(1)}`],
   [/^Aucune mosquée répertoriée à moins de (\d+) km\. .*$/, null, `No mosque listed within ${S(1)} km. Widen the search.`, `لا يوجد مسجد مسجل ضمن ${S(1)} كم. وسّع البحث.`],
   [/^(\d+) mosquées? à moins de (\d+) km de ta position actuelle$/, null, `Mosques within ${S(2)} km of you: ${S(1)}`, `المساجد ضمن ${S(2)} كم منك: ${S(1)}`],

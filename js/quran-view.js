@@ -42,7 +42,7 @@ function surahList(all, current) {
     list);
 }
 
-function verseText(verse) {
+export function verseText(verse) {
   const nodes = parseTajwid(verse.text).map(({ text, rule }) =>
     rule ? h('span', { class: 'tj', 'data-rule': rule, style: `--c:var(--tj-${rule})` }, text) : text);
   const number = Number(verse.key.split(':')[1]).toLocaleString('ar-EG', { useGrouping: false });

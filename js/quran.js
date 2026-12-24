@@ -27,13 +27,13 @@ const cleanTranslation = (s) => {
 };
 
 async function fetchTranslation(lang, filter) {
-  const { translations } = await fetchJSON(`${API}/translations/${TRANSLATIONS[lang]}${filter}`, { timeout: 90000 });
+  const { translations } = await fetchJSON(`${API}/translations/${TRANSLATIONS[lang]}${filter}`, { timeout: filter ? 30000 : 90000 });
   return translations.map((x) => cleanTranslation(x.text));
 }
 
 async function fetchVerses(filter) {
   const [{ verses }, french] = await Promise.all([
-    fetchJSON(`${API}/verses/uthmani_tajweed${filter}`, { timeout: 90000 }),
+    fetchJSON(`${API}/verses/uthmani_tajweed${filter}`, { timeout: filter ? 30000 : 90000 }),
     fetchTranslation('fr', filter),
   ]);
   if (!verses?.length || verses.length !== french.length) throw new Error('Réponse incomplète');
@@ -42,7 +42,11 @@ async function fetchVerses(filter) {
 
 // Sur l'appareil : « 2 » = texte et français ; « tr/2 », « en/2 » = autre traduction.
 async function cached(key, load) {
-  const saved = await getItem('quran', key).catch(() => null);
+  // Sur iPhone, le stockage reste parfois muet : au bout de 3 s, on passe par le réseau.
+  const saved = await Promise.race([
+    getItem('quran', key).catch(() => null),
+    new Promise((resolve) => { setTimeout(resolve, 3000, null); }),
+  ]);
   if (saved) return saved;
   const fresh = await load();
   putItem('quran', key, fresh).catch(() => {});
@@ -57,6 +61,23 @@ export async function getSurah(id) {
     EXTRA ? cached(`${LANG}/${id}`, () => fetchTranslation(LANG, filter)) : null,
   ]);
   return verses.map((v, i) => ({ key: v.key, text: v.text, meaning: LANG === 'ar' ? '' : other ? other[i] : v.fr }));
+}
+
+/** Un seul verset (« 2:5 ») : pris dans la sourate si elle est sur l'appareil, sinon demandé seul. */
+export async function getVerse(key) {
+  const [id, ayah] = key.split(':');
+  const full = await Promise.race([
+    Promise.all([getItem('quran', id), EXTRA ? getItem('quran', `${LANG}/${id}`) : null]).catch(() => []),
+    new Promise((resolve) => { setTimeout(resolve, 3000, []); }),
+  ]);
+  const saved = full[0]?.[ayah - 1];
+  if (saved && (!EXTRA || full[1])) return { key, text: saved.text, meaning: LANG === 'ar' ? '' : EXTRA ? full[1][ayah - 1] : saved.fr };
+  const filter = `?verse_key=${key}`;
+  const [{ verses }, meaning] = await Promise.all([
+    fetchJSON(`${API}/verses/uthmani_tajweed${filter}`, { timeout: 15000 }),
+    LANG === 'ar' ? [''] : fetchTranslation(LANG, filter),
+  ]);
+  return { key, text: verses[0].text_uthmani_tajweed, meaning: meaning[0] };
 }
 
 export async function savedSurahCount() {
