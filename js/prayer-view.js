@@ -8,6 +8,7 @@ import {
 } from './prayer-times.js';
 import { DAILY_PRAYERS, today, timesFor, nextPrayer } from './schedule.js';
 import { bellButton } from './alerts-view.js';
+import { zakatCard } from './hawl.js';
 import { locate, withCity, UNNAMED, searchCity, nearbyMosques } from './mosques.js';
 
 const STALE_DAYS = 21;
@@ -286,6 +287,7 @@ export function renderPrayer(root, [tool] = []) {
       h('header', { class: 'page-head' },
         h('h1', {}, 'Horaires'),
         h('button', { type: 'button', class: 'place', onclick: () => openPanel('Changer de lieu', placePicker(() => { closePanel(); draw(); })) }, icon('pin'), place.name)),
+      zakatCard(),
       h('div', { class: 'prayer-grid' },
         sky,
         h('div', { class: 'stack' },

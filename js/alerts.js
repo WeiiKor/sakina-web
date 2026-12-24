@@ -7,6 +7,7 @@ import { LANG, t } from './i18n.js';
 import { pauseRecitation } from './recitation.js';
 import { dueSurahs } from './revision.js';
 import { kahfDue, KAHF_LINK } from './kahf.js';
+import { zakatDue, zakatMessage, ZAKAT_LINK } from './hawl.js';
 import { NATIVE, startNative, requestNativePermission, forgetSound } from './native.js';
 import { clock } from './prayer-times.js';
 
@@ -221,11 +222,26 @@ function remindKahf(showBanner) {
   playSound('chime');
 }
 
+/** Zakat : à la première ouverture après la date du rappel. */
+function remindZakat(showBanner) {
+  const KEY = 'sakina.zakat-done';
+  let done;
+  try { done = JSON.parse(localStorage.getItem(KEY)) || []; } catch { done = []; }
+  const due = zakatDue(done);
+  if (!due) return;
+  localStorage.setItem(KEY, JSON.stringify([...done, due.id].slice(-6)));
+  const [title, text] = zakatMessage(due.soon);
+  showBanner(title, text, ZAKAT_LINK);
+  systemNotification(title, text, 'double', ZAKAT_LINK).catch(() => {});
+  playSound('chime');
+}
+
 export function startAlerts(showBanner) {
   startNative(alertFor, nativeSounds);
   const check = () => {
     remindRevision(showBanner);
     remindKahf(showBanner);
+    remindZakat(showBanner);
     if (!settings.place) return;
     let done;
     try { done = JSON.parse(localStorage.getItem(DONE_KEY)) || []; } catch { done = []; }

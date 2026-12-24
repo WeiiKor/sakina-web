@@ -6,6 +6,7 @@ import { LANG, LOCALE, t } from './i18n.js';
 import { DAILY_PRAYERS, timesFor, mainTime, aroundNow } from './schedule.js';
 import { clock } from './prayer-times.js';
 import { locate, withCity, distanceKm } from './mosques.js';
+import { hawlSection } from './hawl.js';
 import { CURRENCIES, KARATS, metalPrices } from './metals.js';
 import { hijri, eventOn, fastingDay, hijriMonth, upcomingEvents, ramadan, qibla, KAABA, zakat } from './calendar.js';
 
@@ -258,7 +259,7 @@ function zakatPage(root) {
       h('label', { class: 'setting switch' }, h('span', {}, 'Cours automatique', h('small', { class: 'muted' }, 'Prix du jour, mis à jour quand tu ouvres cette page')),
         h('input', { type: 'checkbox', role: 'switch', checked: auto(), onchange: (e) => { set({ auto: e.target.checked }); follow(true); } })),
       field('goldPrice', 'Gramme d’or pur (24 carats)', prices.goldPrice), field('silverPrice', 'Gramme d’argent pur', prices.silverPrice), status),
-    h('div', { class: 'stack' }, result,
+    h('div', { class: 'stack' }, result, hawlSection(),
       h('p', { class: 'muted note' }, 'Calcul : 2,5 % de l’épargne nette, si elle est restée au-dessus du nisab pendant une année lunaire. Les avis diffèrent sur les bijoux portés, les dettes et les placements : demande conseil à une personne de science.'),
       h('p', { class: 'muted note' }, 'Tes montants restent sur cet appareil : seul le cours du jour est téléchargé. C’est un cours indicatif, qui peut différer du prix pratiqué dans ton pays.'))));
   draw();

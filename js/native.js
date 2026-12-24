@@ -5,6 +5,7 @@ import { settings, getItem, onSave } from './store.js';
 import { DAILY_PRAYERS, today, timesFor, mainTime } from './schedule.js';
 import { addDays, clock, localToMs } from './prayer-times.js';
 import { kahfWeek, KAHF_LINK } from './kahf.js';
+import { zakatReminders, zakatMessage, ZAKAT_LINK } from './hawl.js';
 import { dayKey } from './progress.js';
 import { t } from './i18n.js';
 
@@ -17,7 +18,7 @@ const RATE = 22050;
 
 /* ---------- Ce qu'il faut programmer ---------- */
 
-/** Notifications des 14 prochains jours, dans l'ordre : [{ at, title, body, sound, link }]. */
+/** Notifications des 14 prochains jours, puis la zakat : [{ at, title, body, sound, link }]. */
 export function planNotifications(alertFor, now = Date.now()) {
   const list = [];
   if (settings.place) {
@@ -54,10 +55,16 @@ export function planNotifications(alertFor, now = Date.now()) {
     }
   }
   const future = list.filter((x) => x.at > now).sort((a, b) => a.at - b.at);
-  if (future.length < MAX) return future;
+  // Places réservées : la zakat est trop lointaine pour rivaliser avec les prières.
+  const zakat = zakatReminders().filter((r) => r.at > now).map((r) => {
+    const [title, body] = zakatMessage(r.soon);
+    return { at: r.at, title, body, sound: 'chime', link: ZAKAT_LINK };
+  });
+  const room = MAX - zakat.length;
+  if (future.length <= room) return [...future, ...zakat];
   // iOS s'arrête à 64 : la dernière invite à rouvrir l'app, ce qui programme la suite.
-  const kept = future.slice(0, MAX - 1);
-  return [...kept, { at: kept.at(-1).at + 60e3, title: t('Ouvre Sakina pour garder tes rappels'), body: t('L’iPhone limite le nombre de rappels programmés à l’avance.'), sound: 'chime', link: '#/prieres' }];
+  const kept = future.slice(0, room - 1);
+  return [...kept, { at: kept.at(-1).at + 60e3, title: t('Ouvre Sakina pour garder tes rappels'), body: t('L’iPhone limite le nombre de rappels programmés à l’avance.'), sound: 'chime', link: '#/prieres' }, ...zakat];
 }
 
 /* ---------- Sons : 29 secondes au format WAV, dans Library/Sounds ---------- */

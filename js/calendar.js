@@ -93,8 +93,20 @@ export function pathToKaaba(from, steps = 96) {
 
 export const NISAB = { gold: 85, silver: 595 }; // grammes
 
-/** Zakat sur l'épargne : 2,5 % si le net atteint le nisab. */
-/** Les prix sont ceux du métal pur ; karat ramène l’or possédé à son poids d’or pur. */
+/** Même jour hégirien, un an après ; un 30 qui n'existe pas cette année-là devient le 29. */
+export function hijriYearLater(ms) {
+  const from = hijri(ms);
+  let last = ms + 354 * DAY;
+  for (let t = ms + 345 * DAY; t <= ms + 360 * DAY; t += DAY) {
+    const x = hijri(t);
+    if (x.y !== from.y + 1 || x.m !== from.m) continue;
+    last = t;
+    if (x.d === from.d) break;
+  }
+  return last;
+}
+
+/** Zakat sur l'épargne : 2,5 % si le net atteint le nisab. Les prix sont ceux du métal pur ; karat ramène l’or possédé à son poids d’or pur. */
 export function zakat(v) {
   const n = (k) => Math.max(0, Number(v[k]) || 0);
   const total = n('cash') + n('gold') * ((Number(v.karat) || 24) / 24) * n('goldPrice') + n('silver') * n('silverPrice') + n('stock') + n('owed');
