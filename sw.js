@@ -1,0 +1,65 @@
+// Coquille de l'app : réseau d'abord (mises à jour immédiates), cache en secours hors ligne.
+// Les sourates et les tafsirs ne passent pas ici : ils sont rangés dans IndexedDB (js/store.js).
+const CACHE = 'sakina-v10';
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/surahs.json', 'data/adhkar.json', 'data/pages.json',
+  'js/app.js', 'js/ui.js', 'js/store.js', 'js/prayer-times.js', 'js/prayer-view.js',
+  'js/mosques.js', 'js/mosques-view.js', 'js/map.js', 'js/quran.js', 'js/quran-view.js', 'js/tajwid-rules.js',
+  'js/i18n.js', 'js/tr.js', 'js/tajwid-tr.js', 'js/tajwid-en.js', 'js/strings.js', 'js/recitation.js',
+  'js/progress.js', 'js/revision.js', 'js/kahf.js', 'js/native.js', 'js/salat.js', 'js/salat-view.js', 'js/revision-view.js', 'js/progress-view.js', 'js/calendar.js', 'js/tools-view.js', 'js/phonetic.js', 'js/adhkar-view.js', 'js/schedule.js', 'js/alerts.js', 'js/alerts-view.js', 'js/tajwid-view.js', 'js/tafsir.js', 'js/tafsir-view.js',
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+];
+const FONTS = [
+  'https://cdn.jsdelivr.net/npm/@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2',
+  'https://cdn.jsdelivr.net/npm/@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff2',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL);
+    await Promise.allSettled(FONTS.map((f) => cache.add(f)));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const [open] = await self.clients.matchAll({ type: 'window' });
+    const link = e.notification.data?.link || '#/prieres';
+    if (!open) return self.clients.openWindow(`./${link}`);
+    open.postMessage({ open: link });
+    return open.focus();
+  })());
+});
+
+self.addEventListener('fetch', (e) => {
+  const { request } = e;
+  if (request.method !== 'GET') return;
+
+  if (FONTS.includes(request.url)) {
+    e.respondWith(caches.match(request.url).then((hit) => hit || fetch(request)));
+    return;
+  }
+  if (new URL(request.url).origin !== location.origin) return;
+
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await fetch(request);
+      if (res.ok) await cache.put(request, res.clone());
+      return res;
+    } catch {
+      return (await cache.match(request, { ignoreSearch: true }))
+        || (request.mode === 'navigate' ? cache.match('index.html') : Response.error());
+    }
+  })());
+});

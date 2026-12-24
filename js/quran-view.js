@@ -1,0 +1,203 @@
+import { h, ar, icon, segmented, openPanel, loading, failure, fold } from './ui.js';
+import { settings, save } from './store.js';
+import { surahs, getSurah, parseTajwid, versePhonetic } from './quran.js';
+import { LANG, OWN_NAME } from './i18n.js';
+import { quranTools, isProgressPage, renderProgress, starButton, readButton } from './progress-view.js';
+import { kahfCard, kahfReadButton } from './kahf.js';
+import { revisedButton } from './revision-view.js';
+import { recite, openAudioSettings } from './recitation.js';
+import { RULES, RULE_BY_ID } from './tajwid-rules.js';
+import { ruleCard } from './tajwid-view.js';
+import { openTafsir } from './tafsir-view.js';
+
+const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+function surahList(all, current) {
+  const list = h('ol', { class: 'surahs' });
+  const draw = (query = '') => {
+    const q = fold(query);
+    const found = all.filter((s) => !q || String(s.id) === q || [s.name, s.latin, s.meaning, s.fr, s.ar].some((x) => fold(x).includes(q)));
+    list.replaceChildren(...(found.length ? found.map((s) => h('li', {},
+      h('a', { href: `#/coran/${s.id}`, 'aria-current': s.id === current ? 'page' : null },
+        h('span', { class: 'num id' }, String(s.id)),
+        h('span', { class: 'names' }, h('strong', {}, s.name),
+          h('span', { class: 'muted' }, `${s.meaning} · ${s.verses} versets`)),
+        ar(s.ar, 'surah-ar')))) : [h('li', { class: 'state' }, `Aucune sourate pour « ${query} ».`)]));
+  };
+  draw();
+  const kahfSlot = h('div', {});
+  const drawKahf = () => kahfSlot.replaceChildren(kahfCard(drawKahf));
+  drawKahf();
+  const last = settings.lastRead && all[settings.lastRead.surah - 1];
+  return h('div', { class: 'surah-list' },
+    h('header', { class: 'page-head' }, h('h1', {}, 'Coran')),
+    !current && kahfSlot,
+    last && !current && h('a', { class: 'resume', href: `#/coran/${last.id}/${settings.lastRead.ayah}` },
+      h('span', {}, 'Reprendre la lecture'), h('strong', {}, `${last.name}, verset ${settings.lastRead.ayah}`)),
+    !current && quranTools(),
+    h('input', {
+      type: 'search', class: 'field', placeholder: 'Nom ou numéro de sourate', 'aria-label': 'Chercher une sourate',
+      oninput: (e) => draw(e.target.value),
+    }),
+    list);
+}
+
+function verseText(verse) {
+  const nodes = parseTajwid(verse.text).map(({ text, rule }) =>
+    rule ? h('span', { class: 'tj', 'data-rule': rule, style: `--c:var(--tj-${rule})` }, text) : text);
+  const number = Number(verse.key.split(':')[1]).toLocaleString('ar-EG', { useGrouping: false });
+  return h('p', { class: 'quran', lang: 'ar', dir: 'rtl' }, nodes, ' ', h('span', { class: 'ayah-end' }, `﴿${number}﴾`));
+}
+
+const COLORED = RULES.filter((r) => r.color);
+const swatch = (rule, cls) => h('span', { class: cls, style: `background:var(--tj-${rule.id})` });
+
+const openRule = (rule) => openPanel('Règle de tajwid', ruleCard(rule),
+  h('button', { type: 'button', class: 'btn', onclick: openMeanings }, 'Voir toutes les couleurs'));
+
+/** Volet : chaque couleur, le nom de sa règle et sa définition. */
+function openMeanings() {
+  const list = h('ul', { class: 'meanings' });
+  const draw = () => {
+    const lang = settings.tajwidLang;
+    list.replaceChildren(...COLORED.map((r) => h('li', {}, h('button', { type: 'button', onclick: () => openRule(r) },
+      swatch(r, 'swatch'),
+      h('span', {},
+        h('span', { class: 'names' }, lang !== 'ar' && h('strong', {}, r.fr), ar(r.ar)),
+        lang !== 'ar' && h('span', { class: 'sub' }, [r.sub, r.beats].filter(Boolean).join(' · ')),
+        lang !== 'ar' && h('span', { class: 'def' }, r.dfr),
+        lang !== 'fr' && ar(r.dar, 'def'))))));
+  };
+  draw();
+  openPanel('Signification des couleurs',
+    LANG !== 'ar' && segmented('Langue des définitions', [['fr', OWN_NAME], ['ar', 'العربية'], ['both', 'Les deux']], settings.tajwidLang, (v) => { save({ tajwidLang: v }); draw(); }),
+    list);
+}
+
+/** Encadré en tête de sourate : les couleurs présentes dans cette sourate. */
+function colorKey(verseList) {
+  const used = new Set([...verseList.querySelectorAll('.tj')].map((el) => el.dataset.rule));
+  return h('details', {
+    class: 'color-key', open: settings.reader.key !== false,
+    ontoggle: (e) => save({ reader: { ...settings.reader, key: e.currentTarget.open } }),
+  },
+  h('summary', {}, 'Que veulent dire les couleurs ?', icon('next')),
+  h('p', { class: 'muted' }, 'Touche une couleur, ou une lettre colorée du texte, pour lire sa définition.'),
+  h('ul', {}, COLORED.filter((r) => used.has(r.id)).map((r) => h('li', {},
+    h('button', { type: 'button', onclick: () => openRule(r) }, swatch(r, 'dot'), r.fr)))));
+}
+
+function reader(surah, verses, all) {
+  const root = h('article', { class: 'reader', 'data-surah': surah.id });
+  const apply = () => {
+    const { colors, translation, phonetic, mask, size } = settings.reader;
+    root.classList.toggle('masked', Boolean(mask));
+    root.classList.toggle('plain', !colors);
+    root.classList.toggle('no-translation', !translation);
+    root.classList.toggle('no-phonetic', !phonetic);
+    root.style.setProperty('--quran-size', `${size}px`);
+  };
+  const set = (patch) => { save({ reader: { ...settings.reader, ...patch } }); apply(); };
+  const option = (key, label, hint) => h('label', { class: 'setting switch' },
+    h('span', {}, label, hint && h('small', { class: 'muted' }, hint)),
+    h('input', { type: 'checkbox', role: 'switch', checked: settings.reader[key], onchange: (e) => set({ [key]: e.target.checked }) }));
+  const openDisplay = () => openPanel('Affichage',
+    LANG !== 'ar' && option('phonetic', 'Phonétique', 'Prononciation approximative, en lettres latines'),
+    LANG !== 'ar' && option('translation', 'Traduction'),
+    option('colors', 'Couleurs du tajwid'),
+    option('mask', 'Masquer le texte', 'Pour réciter de mémoire : touche un verset pour le révéler'));
+  const resize = (step, label, text) => h('button', {
+    type: 'button', class: 'chip', 'aria-label': label,
+    onclick: () => set({ size: Math.min(56, Math.max(22, settings.reader.size + step)) }),
+  }, text);
+
+  const sibling = (id, label, name) => {
+    const s = all[id - 1];
+    return s ? h('a', { href: `#/coran/${s.id}`, class: 'sibling' }, name === 'back' && icon('back'), h('span', { 'aria-label': `${label} : ${s.name}` }, s.name), name === 'next' && icon('next')) : h('span');
+  };
+
+  const verseList = h('ol', { class: 'verses' }, verses.map((v, i) => h('li', { class: 'verse', id: `v${i + 1}`, 'data-ayah': i + 1 },
+      verseText(v),
+      LANG !== 'ar' && h('p', { class: 'phonetic', lang: 'ar-Latn' }, versePhonetic(v)),
+      v.meaning && h('p', { class: 'translation' }, v.meaning),
+      h('div', { class: 'verse-actions' },
+        h('span', { class: 'num muted' }, v.key),
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Écouter à partir d’ici', onclick: () => recite(surah, i + 1) }, icon('play')),
+        starButton(`v/${v.key}`),
+        settings.khatm && readButton(surah, i + 1),
+        h('button', { type: 'button', class: 'btn quiet', onclick: () => openTafsir(surah, v) }, 'Tafsir')))));
+
+  root.append(
+    h('div', { class: 'reader-bar' },
+      h('a', { class: 'icon-btn back', href: '#/coran', 'aria-label': 'Toutes les sourates' }, icon('back')),
+      h('button', { type: 'button', class: 'chip', onclick: openDisplay }, 'Affichage'),
+      h('button', { type: 'button', class: 'chip', onclick: openMeanings }, 'Couleurs'),
+      h('span', { class: 'spacer' }),
+      resize(-3, 'Réduire le texte', 'A−'), resize(3, 'Agrandir le texte', 'A+')),
+    h('header', { class: 'surah-head' },
+      h('h1', {}, surah.name), ar(surah.ar, 'surah-title'),
+      h('p', { class: 'muted' }, `${surah.meaning} · ${surah.verses} versets · ${surah.place === 'makkah' ? 'Mecquoise' : 'Médinoise'}`)),
+    surah.bismillah ? h('p', { class: 'quran basmala', lang: 'ar', dir: 'rtl' }, BASMALA) : '',
+    h('div', { class: 'listen-row' },
+      h('button', { type: 'button', class: 'btn', onclick: () => recite(surah, 1) }, icon('play'), 'Écouter la sourate'),
+      h('button', { type: 'button', class: 'btn quiet', onclick: openAudioSettings }, 'Récitateur')),
+    colorKey(verseList), verseList,
+    revisedButton(surah), kahfReadButton(surah),
+    h('nav', { class: 'siblings', 'aria-label': 'Sourates voisines' },
+      sibling(surah.id - 1, 'Sourate précédente', 'back'), sibling(surah.id + 1, 'Sourate suivante', 'next')));
+
+  // Toucher une lettre colorée ouvre la règle correspondante.
+  root.addEventListener('click', (e) => {
+    if (settings.reader.mask && e.target.closest('.quran')) { e.target.closest('.verse')?.classList.toggle('revealed'); return; }
+    const rule = RULE_BY_ID[e.target.closest?.('.tj')?.dataset.rule];
+    if (rule && settings.reader.colors) openRule(rule);
+  });
+  apply();
+  return root;
+}
+
+export function renderQuran(root, [surahId, ayah]) {
+  if (isProgressPage(surahId)) return renderProgress(root, surahId);
+  const id = Number(surahId) || null;
+  let alive = true;
+  let observer;
+  root.classList.add('quran-layout');
+  root.classList.toggle('reading', Boolean(id));
+
+  const start = async () => {
+    root.replaceChildren(loading());
+    try {
+      const all = await surahs();
+      const surah = id && all[id - 1];
+      if (!alive) return;
+      if (!surah) { root.replaceChildren(surahList(all)); return; }
+
+      const slot = h('div', { class: 'reader-slot' }, loading());
+      root.replaceChildren(surahList(all, id), slot);
+      root.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+      const verses = await getSurah(id);
+      if (!alive) return;
+      const article = reader(surah, verses, all);
+      slot.replaceChildren(article);
+
+      await document.fonts?.ready;
+      if (!alive) return;
+      const target = ayah && article.querySelector(`#v${Number(ayah)}`);
+      if (target) { target.scrollIntoView({ block: 'center' }); target.classList.add('target'); } else scrollTo(0, 0);
+
+      // Mémorise le verset qui traverse le milieu de l'écran.
+      observer = new IntersectionObserver((entries) => {
+        const seen = entries.find((x) => x.isIntersecting);
+        if (seen) save({ lastRead: { surah: id, ayah: Number(seen.target.dataset.ayah) } });
+      }, { rootMargin: '-45% 0px -45% 0px' });
+      article.querySelectorAll('.verse').forEach((v) => observer.observe(v));
+    } catch {
+      if (alive) root.replaceChildren(h('a', { href: '#/coran', class: 'btn quiet' }, 'Toutes les sourates'),
+        failure('Impossible de charger le texte. Vérifie la connexion ; une sourate déjà ouverte reste lisible hors ligne.', start));
+    }
+  };
+  start();
+
+  return () => { alive = false; observer?.disconnect(); root.classList.remove('quran-layout', 'reading'); };
+}

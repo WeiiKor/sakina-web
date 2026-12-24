@@ -1,0 +1,27 @@
+// Horaires selon les réglages de l'utilisateur. Partagé par l'écran Prières et les alertes.
+
+import { settings } from './store.js';
+import { PRAYERS, prayerTimes, mosqueTimes, dateIn, addDays } from './prayer-times.js';
+
+export const DAILY_PRAYERS = PRAYERS.filter((p) => !p.info);
+
+export const today = () => dateIn(Date.now(), settings.place.tz);
+
+export function timesFor(date) {
+  const calc = prayerTimes(date, settings.place, settings);
+  const mosque = mosqueTimes(settings.mosque, calc, date, settings.place.tz);
+  return { calc, mosque };
+}
+
+export const mainTime = ({ calc, mosque }, id) => (settings.source === 'mosque' && mosque[id]) || calc[id];
+
+/** Prières d'hier à demain, dans l'ordre. Hier compte aussi : l'été, l'Isha peut tomber après minuit. */
+export function aroundNow() {
+  if (!settings.place) return [];
+  return [-1, 0, 1].flatMap((n) => {
+    const times = timesFor(addDays(today(), n));
+    return DAILY_PRAYERS.map((p) => ({ ...p, at: mainTime(times, p.id) })).filter((p) => p.at);
+  }).sort((a, b) => a.at - b.at);
+}
+
+export const nextPrayer = () => aroundNow().find((p) => p.at > Date.now()) || null;
