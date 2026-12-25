@@ -251,6 +251,7 @@ export const TR = {
 
 /** Phrases à trous : [modèle français, remplacement turc]. */
 export const TR_PATTERNS = [
+  [/^Retirer le signet : (.+), verset (\d+)$/, 'Ayracı kaldır: $1, $2. âyet'],
   [/^dans (\d+) h (\d+)$/, '$1 sa $2 dk sonra'],
   [/^dans (\d+) min$/, '$1 dk sonra'],
   [/^(.+) dans (\d+) min$/, '$1 vaktine $2 dk'],
