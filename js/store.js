@@ -20,6 +20,7 @@ const DEFAULTS = {
   radius: 10,             // km, rubrique Mosquées
   navApp: 'apple',        // 'apple' | 'google' | 'waze'
   alerts: {},             // { [prière]: { on, sound, vibration, before } }
+  alarm: false,           // iPhone : l'adhan sonne comme une alarme (iOS 26)
   mySounds: [],           // adhans importés : { id, name }
   reader: { colors: true, translation: true, phonetic: true, mask: false, size: 32, key: false },
   adhkarPhonetic: true,

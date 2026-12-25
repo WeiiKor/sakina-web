@@ -8,7 +8,7 @@ import { pauseRecitation } from './recitation.js';
 import { dueSurahs } from './revision.js';
 import { kahfDue, KAHF_LINK } from './kahf.js';
 import { zakatDue, zakatMessage, ZAKAT_LINK } from './hawl.js';
-import { NATIVE, startNative, requestNativePermission, forgetSound, testNative } from './native.js';
+import { NATIVE, startNative, requestNativePermission, forgetSound, testNative, ringsAsAlarm } from './native.js';
 import { clock } from './prayer-times.js';
 import { ANDROID } from './android.js';
 
@@ -267,6 +267,7 @@ export function startAlerts(showBanner) {
     const [due] = dueAlerts(Date.now(), done);
     if (!due) return;
     localStorage.setItem(DONE_KEY, JSON.stringify([...done, `${due.prayer.id}-${due.kind}-${due.at}`].slice(-20)));
+    if (due.kind === 'time' && ringsAsAlarm(due.at)) return; // l'alarme de l'iPhone s'en charge
     fire(due, showBanner);
   };
   setInterval(check, 1000);

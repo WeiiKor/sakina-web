@@ -44,8 +44,9 @@ const zakatNotes = (now) => zakatReminders().filter((r) => r.at > now).map((r) =
   return { at: r.at, title, body, sound: 'chime', link: ZAKAT_LINK };
 });
 
-/** Notifications des 14 prochains jours, puis la zakat : [{ at, title, body, sound, link }]. */
-export function planNotifications(alertFor, now = Date.now()) {
+/** ringing : heures déjà annoncées par une alarme.
+ * Notifications des 14 prochains jours, puis la zakat : [{ at, title, body, sound, link }]. */
+export function planNotifications(alertFor, now = Date.now(), ringing = new Set()) {
   const list = [];
   if (settings.place) {
     const { tz, name } = settings.place;
@@ -56,7 +57,7 @@ export function planNotifications(alertFor, now = Date.now()) {
         const at = mainTime(times, p.id);
         if (!alert.on || !at) continue;
         const body = `${name}, ${clock(at, tz)}`;
-        list.push({ at, title: t(`C’est l’heure de ${p.fr}`), body, sound: alert.sound, link: '#/prieres' });
+        if (!ringing.has(at)) list.push({ at, prayer: p.id, title: t(`C’est l’heure de ${p.fr}`), body, sound: alert.sound, link: '#/prieres' });
         if (alert.before) list.push({ at: at - alert.before * 60e3, title: t(`${p.fr} dans ${alert.before} min`), body, sound: alert.sound === 'none' ? 'none' : 'chime', link: '#/prieres' });
       }
     }
@@ -194,6 +195,41 @@ async function give(plan) {
   if (wanted.some((x) => x.at > Date.now() + 5000 && !kept.has(x.id))) throw new Error('Rappels non gardés par iOS');
 }
 
+/* ---------- Alarmes d'iOS 26 : l'iPhone sonne et la montre est prévenue ---------- */
+
+const ALARM_DAYS = 7;
+const RINGING = 'sakina.alarms';
+const ringingList = () => { try { return JSON.parse(localStorage.getItem(RINGING)) || []; } catch { return []; } };
+/** Cette prière est annoncée par une alarme : l'app ne rejoue pas l'adhan par-dessus. */
+export const ringsAsAlarm = (at) => ringingList().includes(at);
+
+const alarmId = (at) => `00000000-0000-4000-8000-${Math.floor(at / 1000).toString(16).padStart(12, '0')}`.toUpperCase();
+const hasAlarms = () => NATIVE && !ANDROID && typeof plugin('Sakina')?.setAlarms === 'function';
+
+/** 'unsupported', 'prompt', 'granted' ou 'denied'. */
+export const alarmState = async () => (hasAlarms() ? (await plugin('Sakina').alarmState()).state : 'unsupported');
+export const requestAlarms = async () => (await plugin('Sakina').requestAlarms()).state;
+
+/** Programme les alarmes et rend les heures qu'iOS a gardées. Le reste passe par les notifications. */
+async function setAlarms(alertFor) {
+  if (!hasAlarms()) return new Set();
+  const now = Date.now();
+  const on = settings.alarm && await alarmState() === 'granted';
+  const wanted = on ? planNotifications(alertFor, now).filter((x) => x.prayer && x.sound !== 'none' && x.at < now + ALARM_DAYS * 864e5) : [];
+  const { kept } = await plugin('Sakina').setAlarms({ alarms: wanted.map((x) => ({ id: alarmId(x.at), at: x.at, title: x.title, sound: soundName(x.sound).sound, stop: t('Arrêter') })) });
+  const ids = new Set(kept.map((id) => id.toUpperCase()));
+  const times = wanted.map((x) => x.at).filter((at) => ids.has(alarmId(at)));
+  // Celles qui viennent de sonner restent connues un moment, pour ne pas rejouer l'adhan à l'ouverture.
+  localStorage.setItem(RINGING, JSON.stringify([...ringingList().filter((at) => at <= now && now - at < 36e5), ...times]));
+  return new Set(times);
+}
+
+/** Alarmes d'abord, puis notifications pour tout ce qu'elles ne couvrent pas. */
+async function program(alertFor) {
+  const ringing = await setAlarms(alertFor).catch(() => new Set());
+  await give(planNotifications(alertFor, Date.now(), ringing));
+}
+
 /** Remplace les notifications en attente si le programme a changé. */
 export async function syncNotifications(alertFor, sources) {
   if (!NATIVE) return;
@@ -203,18 +239,18 @@ export async function syncNotifications(alertFor, sources) {
     if ((await plugin('LocalNotifications').checkPermissions()).display !== 'granted') return;
     await findBundled();
     const plan = planNotifications(alertFor);
-    const signature = JSON.stringify(plan);
+    const signature = JSON.stringify([plan, settings.alarm]);
     if (signature === lastPlan && (!retryAt || Date.now() < retryAt)) return;
 
     // D'abord les rappels, tout de suite : préparer un adhan est long, et iOS fige l'app dès qu'on la quitte.
-    await give(plan);
+    await program(alertFor);
     const missing = [...new Set(['chime', ...plan.map((x) => x.sound)])].filter((id) => id !== 'none' && !readySounds().includes(id));
     let complete = true;
     let prepared = false;
     for (const id of missing) {
       try { await soundFile(id, sources); prepared = true; } catch { complete = false; } // hors ligne : carillon en attendant
     }
-    if (prepared) await give(planNotifications(alertFor)); // les mêmes, avec leur adhan
+    if (prepared) await program(alertFor); // les mêmes, avec leur adhan
     lastPlan = signature;
     retryAt = complete ? 0 : Date.now() + 10 * 60e3;
   } finally {
@@ -237,6 +273,10 @@ export async function testNative({ id, fr }, { sound }, sources) {
   if (ANDROID) { ANDROID.tryLater(id, TEST_SECONDS); return; }
   await findBundled();
   if (sound !== 'none') await soundFile(sound, sources).catch(() => {}); // l'essai doit faire entendre le vrai adhan
+  if (settings.alarm && sound !== 'none' && await alarmState() === 'granted') {
+    await plugin('Sakina').testAlarm({ alarm: { id: '00000000-0000-4000-8000-FFFFFFFFFFFF', at: Date.now() + TEST_SECONDS * 1000, title: t(`C’est l’heure de ${fr}`), sound: soundName(sound).sound, stop: t('Arrêter') } });
+    return;
+  }
   await plugin('LocalNotifications').schedule({ notifications: [{
     id: TEST_ID, title: t(`C’est l’heure de ${fr}`), body: settings.place?.name || 'Sakina', extra: { link: '#/prieres' },
     schedule: { at: new Date(Date.now() + TEST_SECONDS * 1000), allowWhileIdle: true }, ...soundName(sound) }] });

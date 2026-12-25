@@ -1,7 +1,7 @@
 import { h, icon, openPanel, closePanel, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { t } from './i18n.js';
-import { NATIVE, nativeStatus, checkSounds, TEST_SECONDS } from './native.js';
+import { NATIVE, nativeStatus, checkSounds, alarmState, requestAlarms, TEST_SECONDS } from './native.js';
 import { ANDROID } from './android.js';
 import { DAILY_PRAYERS } from './schedule.js';
 import {
@@ -128,7 +128,23 @@ export function openAlert(prayer, refresh) {
       },
     }, icon('bellOn'), 'Vérifier le son des notifications'), status].filter(Boolean));
 
-  const details = h('div', { class: 'stack', hidden: !alert.on },
+  // iOS 26 : l'adhan sonne comme une alarme. Le réglage vaut pour toutes les prières.
+  const alarm = NATIVE && !ANDROID && h('label', { class: 'setting switch', hidden: true },
+    h('span', {}, 'Sonner comme une alarme', h('small', { class: 'muted' }, 'Pour toutes les prières. L’iPhone sonne même en silencieux et la montre est prévenue.')),
+    h('input', {
+      type: 'checkbox', role: 'switch', checked: settings.alarm,
+      onchange: async (e) => {
+        const box = e.target;
+        if (box.checked && await requestAlarms().catch(() => 'denied') !== 'granted') {
+          box.checked = false;
+          toast('Autorise les alarmes pour Sakina dans Réglages de l’iPhone.');
+        }
+        save({ alarm: box.checked });
+      },
+    }));
+  if (alarm) alarmState().then((state) => { alarm.hidden = state === 'unsupported'; }).catch(() => {});
+
+  const details = h('div', { class: 'stack', hidden: !alert.on }, alarm,
     h('section', { class: 'stack' }, h('h3', {}, 'Son'),
       prayer.id === 'fajr' && h('p', { class: 'muted note' }, 'L’adhan du Fajr comporte une phrase de plus (« as-salatu khayrun mina-n-nawm »). Ces enregistrements ne la contiennent pas forcément : tu peux en importer un propre au Fajr.'),
       soundList(prayer)));
