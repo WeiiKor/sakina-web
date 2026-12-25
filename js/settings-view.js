@@ -1,13 +1,16 @@
 // Page Réglages, ouverte depuis l'en-tête de chaque rubrique.
 
 import { h, icon, segmented, subHead, part, applyTheme, openPanel, closePanel, menu, toast } from './ui.js';
-import { settings, save } from './store.js';
-import { LANG, LANGUAGES, OWN_NAME } from './i18n.js';
+import { settings, save, exportData, readCopy, restoreCopy } from './store.js';
+import { shareFile } from './revision.js';
+import { dayKey } from './progress.js';
+import { PALETTES, paletteColors } from './palette.js';
+import { LANG, LANGUAGES, OWN_NAME, LOCALE } from './i18n.js';
 import { METHODS } from './prayer-times.js';
 import { DEFAULT_TAFSIR } from './tafsir.js';
 import { placePicker, openMethod } from './prayer-view.js';
 import { NATIVE } from './native.js';
-import { ANDROID } from './android.js';
+import { ANDROID, onAndroid } from './android.js';
 import { widgetsLinked } from './widget.js';
 
 /** Langue de toute l'app : la page se recharge pour que chaque texte change. */
@@ -24,6 +27,39 @@ export function languageList() {
 export const explainPicker = (refresh = () => {}) => (LANG === 'ar' ? '' : segmented('Langue des explications',
   [['fr', OWN_NAME], ['both', `${OWN_NAME} + عربي`], ['ar', 'عربي']], settings.tajwidLang, (v) => { save({ tajwidLang: v }); refresh(); }));
 
+onAndroid('saved', ({ ok }) => toast(ok ? 'Copie enregistrée.' : 'La copie n’a pas pu être enregistrée.'));
+
+/** Copie de tous les suivis dans un fichier, et reprise d'une copie : changement de téléphone, réinstallation. */
+function dataSection() {
+  const keep = () => {
+    const name = `sakina-${dayKey()}.json`;
+    if (ANDROID) ANDROID.saveCopy(name, exportData()); else shareFile(new File([exportData()], name, { type: 'application/json' }));
+  };
+  const file = h('input', {
+    type: 'file', accept: '.json,application/json', hidden: true,
+    onchange: async (e) => {
+      const [picked] = e.target.files;
+      e.target.value = '';
+      if (!picked) return;
+      try {
+        const copy = readCopy(await picked.text());
+        const when = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(copy.date));
+        openPanel('Reprendre cette copie ?',
+          h('p', {}, `Copie du ${when}`),
+          h('p', { class: 'muted' }, 'Elle remplace les réglages et les suivis actuels de cet appareil.'),
+          h('div', { class: 'panel-foot actions' },
+            h('button', { type: 'button', class: 'btn primary', onclick: () => { restoreCopy(copy); location.hash = '#/prieres'; location.reload(); } }, 'Reprendre la copie'),
+            h('button', { type: 'button', class: 'btn', onclick: closePanel }, 'Fermer')));
+      } catch (error) { toast(error.message); }
+    },
+  });
+  return part('Mes données', 'Prières, jeûnes, lectures, signets et réglages.', h('div', { class: 'card stack' },
+    h('p', {}, 'Tout reste sur cet appareil. Garde une copie avant de changer de téléphone ou de supprimer l’app.'),
+    h('div', { class: 'row wrap' },
+      h('button', { type: 'button', class: 'btn primary', onclick: keep }, 'Enregistrer une copie'),
+      h('button', { type: 'button', class: 'btn', onclick: () => file.click() }, 'Reprendre une copie')), file));
+}
+
 const toggle = (label, hint, checked, onchange) => h('label', { class: 'setting switch' },
   h('span', {}, label, hint && h('small', { class: 'muted' }, hint)),
   h('input', { type: 'checkbox', role: 'switch', checked, onchange: (e) => onchange(e.target.checked) }));
@@ -39,9 +75,32 @@ export function renderSettings(root) {
       h('span', {}, h('span', { class: 'muted' }, 'Méthode de calcul'), h('strong', {}, METHODS[settings.method].name)), icon('next')));
   drawPlace();
 
+  // Palettes toutes prêtes, puis une couleur libre.
+  const palettes = h('div', { class: 'palettes', role: 'radiogroup', 'aria-label': 'Couleur' });
+  const isOwn = () => settings.palette.startsWith('#');
+  const drawPalettes = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const chip = (choice) => { const c = paletteColors(choice, dark); return h('span', { class: 'palette-chip', 'aria-hidden': 'true', style: `background:${c.bg};border-color:${c.line}` }, h('i', { style: `background:${c.accent}` }), h('i', { style: `background:${c.sunken}` })); };
+    const own = h('input', {
+      type: 'color', class: 'own-color', value: isOwn() ? settings.palette : '#7a4b2a', 'aria-label': 'Choisir ma couleur',
+      oninput: (e) => { save({ palette: e.target.value }); applyTheme(); },
+      onchange: () => drawPalettes(),
+    });
+    palettes.replaceChildren(
+      ...PALETTES.map(({ id, name }) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(settings.palette === id),
+        onclick: () => { save({ palette: id }); applyTheme(); drawPalettes(); },
+      }, chip(id), h('span', {}, name))),
+      h('label', { role: 'radio', 'aria-checked': String(isOwn()) },
+        isOwn() ? chip(settings.palette) : h('span', { class: 'palette-chip any', 'aria-hidden': 'true' }), h('span', {}, 'Ma couleur'), own));
+  };
+  drawPalettes();
+
   root.replaceChildren(subHead('Réglages', '#/prieres'), h('div', { class: 'narrow parts' },
     part('Langue', 'Elle change tous les textes de l’app.', languageList()),
-    part('Apparence', null, segmented('Apparence', [['light', 'Beige'], ['dark', 'Marron'], ['auto', 'Auto']], settings.theme, (theme) => { save({ theme }); applyTheme(theme); })),
+    part('Apparence', null, h('div', { class: 'card stack' },
+      segmented('Apparence', [['light', 'Clair'], ['dark', 'Sombre'], ['auto', 'Auto']], settings.theme, (theme) => { save({ theme }); applyTheme(); drawPalettes(); }),
+      h('h3', {}, 'Couleur'), palettes)),
     LANG !== 'ar' && part('Lecture', 'Ce que tu veux voir à côté du texte arabe.', h('div', { class: 'card stack' },
       h('div', { class: 'stack tight' }, h('span', {}, 'Explications du tajwid'), explainPicker()),
       toggle('Traduction du Coran', null, settings.reader.translation, reader('translation')),
@@ -60,6 +119,6 @@ export function renderSettings(root) {
         ? 'Tes widgets suivent les réglages et le suivi de l’app.'
         : 'Si un widget reste vide, ou si ses heures diffèrent de l’app : appuie longtemps dessus, touche « Modifier le widget », puis choisis ta ville et ta méthode de calcul.'))),
     part('Hors connexion', null, menu([{ href: '#/tafsir', icon: 'tafsir', title: 'Coran et tafsirs à télécharger' }])),
-    h('p', { class: 'muted note' }, 'Tes réglages et ton suivi restent sur cet appareil.')));
+    dataSection()));
   return null;
 }

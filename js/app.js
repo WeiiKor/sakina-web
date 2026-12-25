@@ -11,6 +11,7 @@ import { renderQuran } from './quran-view.js';
 import { renderTajwid } from './tajwid-view.js';
 import { renderLibrary } from './tafsir-view.js';
 import { renderSettings } from './settings-view.js';
+import { dayKey } from './progress.js';
 import { startWidgets } from './widget.js';
 import { updateBadge } from './revision-view.js';
 import { NATIVE } from './native.js';
@@ -34,8 +35,8 @@ let cleanup = null;
 document.documentElement.lang = LANG;
 document.documentElement.dir = RTL ? 'rtl' : 'ltr';
 localizeContent({ prayers: PRAYERS, methods: METHODS, rules: RULES, categories: CATEGORIES });
-applyTheme(settings.theme);
-onSystemTheme(() => applyTheme(settings.theme));
+applyTheme();
+onSystemTheme(() => applyTheme());
 installColors();
 const pill = h('span', { class: 'nav-pill', 'aria-hidden': 'true' });
 nav.append(pill,
@@ -128,6 +129,18 @@ function route() {
 
 addEventListener('hashchange', route);
 route();
+
+// App restée ouverte d'un jour à l'autre : la page se remet au bon jour, sans fermer un volet en cours.
+let day = dayKey();
+const newDay = () => {
+  if (document.hidden || day === dayKey() || document.body.classList.contains('panel-open')) return;
+  day = dayKey();
+  const top = scrollY;
+  route();
+  restoreScroll(top);
+};
+document.addEventListener('visibilitychange', newDay);
+setInterval(newDay, 30000);
 startAlerts(showBanner);
 startWidgets();
 

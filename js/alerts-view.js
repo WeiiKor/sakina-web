@@ -1,4 +1,4 @@
-import { h, icon, openPanel, toast } from './ui.js';
+import { h, icon, openPanel, closePanel, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { t } from './i18n.js';
 import { NATIVE } from './native.js';
@@ -85,10 +85,9 @@ export function openAlert(prayer, refresh) {
     return h('label', { class: 'setting pick' }, h('span', {}, label), select);
   };
 
-  const details = h('div', { class: 'stack', hidden: !alert.on },
-    h('section', { class: 'stack' }, h('h3', {}, 'Son'),
-      prayer.id === 'fajr' && h('p', { class: 'muted note' }, 'L’adhan du Fajr comporte une phrase de plus (« as-salatu khayrun mina-n-nawm »). Ces enregistrements ne la contiennent pas forcément : tu peux en importer un propre au Fajr.'),
-      soundList(prayer)),
+  const done = (message) => { stopSound(); closePanel(); refresh(); toast(message); };
+
+  const options = h('section', { class: 'card inset stack', id: 'alert-options', hidden: true },
     picker('Rappel avant l’heure', [[0, 'Aucun'], [5, '5 min avant'], [10, '10 min avant'], [15, '15 min avant'], [30, '30 min avant']],
       alert.before, (v) => saveAlert(prayer.id, { before: Number(v) })),
     canVibrate
@@ -97,20 +96,36 @@ export function openAlert(prayer, refresh) {
         navigator.vibrate(VIBRATIONS[v].pattern);
       })
       : !NATIVE && h('p', { class: 'muted note' }, 'Vibration : Safari ne permet pas à une app web de faire vibrer l’iPhone.'),
-    h('div', { class: 'row wrap' },
-      h('button', {
-        type: 'button', class: 'btn primary',
-        onclick: () => fire({ prayer, alert: alertFor(prayer.id), kind: 'time', at: Date.now() }, showBanner),
-      }, 'Essayer'),
-      h('button', {
-        type: 'button', class: 'btn quiet',
-        onclick: () => {
-          const same = alertFor(prayer.id);
-          save({ alerts: Object.fromEntries(DAILY_PRAYERS.map((p) => [p.id, { ...same }])) });
-          refresh();
-          toast('Réglage appliqué aux cinq prières.');
-        },
-      }, 'Appliquer aux cinq prières')));
+    h('button', {
+      type: 'button', class: 'btn',
+      onclick: () => fire({ prayer, alert: alertFor(prayer.id), kind: 'time', at: Date.now() }, showBanner),
+    }, icon('bell'), 'Essayer l’alerte maintenant'));
+
+  const details = h('div', { class: 'stack', hidden: !alert.on },
+    h('section', { class: 'stack' }, h('h3', {}, 'Son'),
+      prayer.id === 'fajr' && h('p', { class: 'muted note' }, 'L’adhan du Fajr comporte une phrase de plus (« as-salatu khayrun mina-n-nawm »). Ces enregistrements ne la contiennent pas forcément : tu peux en importer un propre au Fajr.'),
+      soundList(prayer)));
+
+  const more = h('button', {
+    type: 'button', class: 'btn', 'aria-expanded': 'false', 'aria-controls': 'alert-options', hidden: !alert.on,
+    onclick: () => {
+      options.hidden = !options.hidden;
+      more.setAttribute('aria-expanded', String(!options.hidden));
+      if (!options.hidden) requestAnimationFrame(() => options.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    },
+  }, icon('gear'), 'Options');
+
+  const foot = h('div', { class: 'panel-foot actions' },
+    h('button', { type: 'button', class: 'btn primary', onclick: () => done(alertFor(prayer.id).on ? `Alerte ${prayer.fr} enregistrée.` : `Alerte ${prayer.fr} coupée.`) }, 'Valider'),
+    more,
+    h('button', {
+      type: 'button', class: 'btn quiet wide',
+      onclick: () => {
+        const same = alertFor(prayer.id);
+        save({ alerts: Object.fromEntries(DAILY_PRAYERS.map((p) => [p.id, { ...same }])) });
+        done('Réglage appliqué aux cinq prières.');
+      },
+    }, 'Appliquer aux cinq prières'));
 
   openPanel(`Alerte ${prayer.fr}`,
     h('label', { class: 'setting switch' }, h('strong', {}, 'Me prévenir'),
@@ -119,7 +134,8 @@ export function openAlert(prayer, refresh) {
         onchange: async (e) => {
           const on = e.target.checked;
           saveAlert(prayer.id, { on });
-          details.hidden = !on;
+          details.hidden = more.hidden = !on;
+          if (!on) { options.hidden = true; more.setAttribute('aria-expanded', 'false'); }
           if (!on) stopSound();
           refresh();
           if (on && await askPermission() === 'denied') toast('Les notifications sont bloquées pour cette app. Le son et le bandeau marcheront quand elle est ouverte.');
@@ -130,5 +146,5 @@ export function openAlert(prayer, refresh) {
     : NATIVE
       ? h('p', { class: 'muted note' }, 'Tu reçois la notification même app fermée. L’adhan y dure 29 secondes au plus, limite fixée par Apple : touche-la aussitôt pour l’entendre en entier. En mode silencieux, l’iPhone reste muet.')
       : h('p', { class: 'warning' }, 'Dans cette version web, l’alerte ne se déclenche que si l’app est ouverte à l’écran.'),
-    details);
+    details, options, foot);
 }

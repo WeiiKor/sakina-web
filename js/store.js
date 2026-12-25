@@ -9,6 +9,7 @@ const DEFAULTS = {
   lang: FIRST_LANG,           // 'fr' | 'tr' | 'en' | 'ar'
   place: null,            // { name, lat, lon, tz }
   theme: 'light',         // 'light' | 'dark' | 'auto'
+  palette: 'beige',       // identifiant de js/palette.js, ou une couleur #rrggbb
   source: 'calc',         // 'calc' | 'mosque'
   method: 'mf',
   custom: { fajr: 15, isha: 15 },
@@ -20,7 +21,7 @@ const DEFAULTS = {
   navApp: 'apple',        // 'apple' | 'google' | 'waze'
   alerts: {},             // { [prière]: { on, sound, vibration, before } }
   mySounds: [],           // adhans importés : { id, name }
-  reader: { colors: true, translation: true, phonetic: true, mask: false, size: 32, key: true },
+  reader: { colors: true, translation: true, phonetic: true, mask: false, size: 32, key: false },
   adhkarPhonetic: true,
   audio: { reciter: 'Alafasy_128kbps', speed: 1, repeat: 1 },
   favorites: {},          // { 'v/2:255' | 'd/27:1': { note, at } }
@@ -35,6 +36,7 @@ const DEFAULTS = {
   makeup: [],             // jours de jeûne à rattraper : { id, year, day, done }
   fasted: {},             // { année hégirienne: [jours jeûnés] }
   zakat: {},
+  said: {},               // invocations comptées : { [chapitre]: { at, n: { [rang]: fois } } }
   tasbih: { phrase: 0, target: 33, count: 0, total: 0 },
   tajwidLang: FIRST_LANG === 'ar' ? 'ar' : 'fr',       // 'fr' | 'ar' | 'both'
   tafsir: FIRST_TAFSIR[FIRST_LANG],
@@ -44,8 +46,9 @@ const DEFAULTS = {
 };
 
 function load() {
+  const raw = localStorage.getItem(KEY);
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const stored = JSON.parse(raw || '{}');
     const saved = { ...DEFAULTS, ...stored };
     // Réglages d'avant l'arrivée d'Ibn Kathir en français : il remplace l'ancien tafsir par défaut.
     if (!stored.theme && saved.tafsir === 'french-mokhtasar') saved.tafsir = DEFAULTS.tafsir;
@@ -61,6 +64,7 @@ function load() {
     saved.reader = { ...DEFAULTS.reader, ...stored.reader };
     return saved;
   } catch {
+    if (raw) localStorage.setItem(`${KEY}.illisible`, raw); // gardé de côté plutôt qu'écrasé
     return { ...DEFAULTS };
   }
 }
@@ -73,8 +77,30 @@ export const onSave = (fn) => savers.add(fn);
 
 export function save(patch) {
   Object.assign(settings, patch);
-  localStorage.setItem(KEY, JSON.stringify(settings));
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { document.dispatchEvent(new Event('save-failed')); }
   savers.forEach((fn) => fn());
+}
+
+// Deux fenêtres ouvertes en même temps : la plus ancienne reprend ce que l'autre vient d'enregistrer.
+addEventListener('storage', (e) => {
+  if (e.key === KEY && e.newValue) try { Object.assign(settings, JSON.parse(e.newValue)); } catch { /* valeur incomplète */ }
+});
+
+/** Copie complète des réglages et des suivis, à garder dans un fichier. */
+export const exportData = () => JSON.stringify({ app: 'sakina', version: 1, date: new Date().toISOString(), settings });
+
+/** Lit une copie. Lève une erreur si le fichier n'en est pas une. */
+export function readCopy(text) {
+  let copy;
+  try { copy = JSON.parse(text); } catch { throw new Error('Ce fichier n’est pas une copie de Sakina.'); }
+  if (copy?.app !== 'sakina' || typeof copy.settings !== 'object' || !copy.settings) throw new Error('Ce fichier n’est pas une copie de Sakina.');
+  return copy;
+}
+
+/** Remplace tout par la copie. Seules les données connues sont reprises ; les téléchargements restent ceux de cet appareil. */
+export function restoreCopy({ settings: from }) {
+  const kept = Object.fromEntries(Object.keys(DEFAULTS).filter((k) => k in from && !['installed', 'mySounds'].includes(k) && (DEFAULTS[k] === null || typeof from[k] === typeof DEFAULTS[k])).map((k) => [k, from[k]]));
+  save(kept);
 }
 
 let opening;

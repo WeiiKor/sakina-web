@@ -10,6 +10,14 @@ export const dayKey = (ms = Date.now()) => {
 const dayNumber = (key) => { const [y, m, d] = key.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
 export const daysBetween = (a, b) => dayNumber(b) - dayNumber(a);
 
+/* ---------- Prières cochées : tracker['AAAA-MM-JJ'] = ['fajr', …] ---------- */
+
+export const isTicked = (key, id) => (settings.tracker[key] || []).includes(id);
+export function toggleTick(key, id) {
+  const list = settings.tracker[key] || [];
+  save({ tracker: { ...settings.tracker, [key]: isTicked(key, id) ? list.filter((x) => x !== id) : [...list, id] } });
+}
+
 /* ---------- Favoris : « v/2:255 » ou « d/27:1 » → { note, at } ---------- */
 
 export const favorite = (id) => settings.favorites[id];
@@ -37,7 +45,8 @@ export function pageOf(starts, position) {
   return low + 1;
 }
 
-export const startKhatm = (days, fromPage = 1) => save({ khatm: { start: dayKey(), days, done: fromPage - 1, day: null } });
+/** at : dernier verset lu, [sourate, verset], ou null si rien n'est encore lu. */
+export const startKhatm = (days, fromPage = 1) => save({ khatm: { start: dayKey(), days, done: fromPage - 1, at: undefined, day: null } });
 export const stopKhatm = () => save({ khatm: null });
 
 /** Plan du jour : { from, to, done, left } en pages. Le reste est redistribué chaque jour. */
@@ -54,14 +63,41 @@ export function khatmToday() {
   return { ...day, done, left: Math.max(0, k.days - daysBetween(k.start, key)) };
 }
 
-/** Marque comme lues toutes les pages jusqu'à `page` comprise. */
-export const readUpTo = (page) => save({ khatm: { ...settings.khatm, done: Math.min(PAGES, page) } });
+
+const verseBefore = ([s, a], all) => (a > 1 ? [s, a - 1] : s > 1 ? [s - 1, all[s - 2].verses] : null);
+export const verseAfter = ([s, a], all) => (a < all[s - 1].verses ? [s, a + 1] : s < 114 ? [s + 1, 1] : null);
+/** Dernier verset d'une page. */
+export const endOfPage = (page, starts, all) => (page >= PAGES ? [114, all[113].verses] : verseBefore(starts[page], all));
+
+/** Dernier verset lu. Un objectif d'avant la version au verset n'a qu'une page : on prend la fin de cette page. */
+export function stoppedAt(starts, all) {
+  const k = settings.khatm;
+  if (!k) return null;
+  if (k.at !== undefined) return k.at;
+  return k.done > 0 ? endOfPage(k.done, starts, all) : null;
+}
+
+/** Note le verset où l'on s'est arrêté ; les pages terminées s'en déduisent. */
+export function stopAt(verse, starts, all) {
+  khatmToday(); // fige l'objectif du jour avant de compter cette lecture
+  const page = pageOf(starts, verse);
+  const last = endOfPage(page, starts, all);
+  const done = verse[0] === last[0] && verse[1] === last[1] ? page : page - 1;
+  save({ khatm: { ...settings.khatm, at: verse, done } });
+  return page;
+}
+
+/** Nombre de versets de a (exclu) à b (compris). */
+export function versesBetween(a, b, all) {
+  const rank = ([s, v]) => all.slice(0, s - 1).reduce((n, x) => n + x.verses, 0) + v;
+  return rank(b) - (a ? rank(a) : 0);
+}
 
 /* ---------- Mémorisation : révisions de plus en plus espacées ---------- */
 
 const STEPS = [1, 3, 7, 14, 30, 90]; // jours avant la prochaine révision
 
-const later = (days) => dayKey(Date.now() + days * 864e5);
+const later = (days) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + days); return dayKey(d.getTime()); };
 
 export function addToHifz(surah, from, to) {
   const hifz = { ...settings.hifz };

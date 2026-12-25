@@ -1,13 +1,16 @@
 // Carte interactive : moteur MapLibre, fond OpenFreeMap (données OpenStreetMap). Chargée à la première ouverture.
 
 import { h, icon } from './ui.js';
+import { settings } from './store.js';
+import { paletteColors } from './palette.js';
 import { t } from './i18n.js';
 import { pathToKaaba } from './calendar.js';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl';
 // Fond clair dans tous les thèmes : le fond sombre rend les rues illisibles.
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-const BROWN = '#7a4b2a';
+/** Couleur de la palette choisie, en version claire : le fond de carte l'est toujours. */
+const brand = () => paletteColors(settings.palette, false).accent;
 const FRENCH = {
   'NavigationControl.ZoomIn': 'Zoomer',
   'NavigationControl.ZoomOut': 'Dézoomer',
@@ -55,6 +58,7 @@ export async function createMap(box, origin, describe, radius) {
   const gl = await loadLibrary();
   if (!box.isConnected) return null;
 
+  box.style.setProperty('--pin', brand());
   const map = new gl.Map({
     container: box,
     style: STYLE,
@@ -110,8 +114,8 @@ export async function createMap(box, origin, describe, radius) {
       const data = circle(origin, km);
       if (map.getSource('radius')) { map.getSource('radius').setData(data); return; }
       map.addSource('radius', { type: 'geojson', data });
-      map.addLayer({ id: 'radius-fill', type: 'fill', source: 'radius', paint: { 'fill-color': BROWN, 'fill-opacity': 0.05 } });
-      map.addLayer({ id: 'radius-line', type: 'line', source: 'radius', paint: { 'line-color': BROWN, 'line-width': 2, 'line-dasharray': [2, 2] } });
+      map.addLayer({ id: 'radius-fill', type: 'fill', source: 'radius', paint: { 'fill-color': brand(), 'fill-opacity': 0.05 } });
+      map.addLayer({ id: 'radius-line', type: 'line', source: 'radius', paint: { 'line-color': brand(), 'line-width': 2, 'line-dasharray': [2, 2] } });
     },
     update(list, isMine) {
       popup?.remove();

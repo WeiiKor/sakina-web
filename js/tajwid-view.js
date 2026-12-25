@@ -5,7 +5,7 @@ import { explainPicker } from './settings-view.js';
 import { CATEGORIES, RULES } from './tajwid-rules.js';
 import { surahs, getVerse, versePhonetic } from './quran.js';
 import { verseText } from './quran-view.js';
-import { recite } from './recitation.js';
+import { recite, playList, toggle, isCurrent } from './recitation.js';
 
 /** Volet : le verset de l'exemple, sans quitter la page. */
 async function openVerse(ref) {
@@ -29,14 +29,29 @@ async function openVerse(ref) {
   }
 }
 
-function example([text, ref], rule) {
+const VOICE = 'Mishary Alafasy';
+const exampleId = (rule, index) => `ex-${rule.id}-${index}`;
+
+/** Exemples d'une règle, extraits de la récitation continue : la règle s'entend comme dans le verset. */
+const clips = (rule) => rule.ex.map(([text, ref, clip], i) => {
+  const [surah, ayah] = ref.split(':').map((n) => n.padStart(3, '0'));
+  return { title: `${settings.tajwidLang === 'ar' ? rule.ar : rule.fr} · ${ref}`, url: `https://verses.quran.com/Alafasy/mp3/${surah}${ayah}.mp3`, clip, mark: exampleId(rule, i) };
+});
+
+function example([text, ref], rule, index) {
   const color = rule.color ? `color:var(--tj-${rule.id})` : null;
   // Les voyelles qui suivent le crochet appartiennent à la dernière lettre colorée.
   const pieces = text.replace(/\](\p{M}+)/gu, '$1]').split(/(\[[^\]]+\])/).filter(Boolean).map((p) =>
     p.startsWith('[') ? h('span', { style: color, class: rule.color ? null : 'mark' }, p.slice(1, -1)) : p);
-  return h('button', { type: 'button', class: 'example', onclick: () => openVerse(ref), 'aria-label': `Voir le verset ${ref}` },
-    h('span', { class: 'quran', lang: 'ar', dir: 'rtl' }, pieces),
-    h('span', { class: 'ref' }, ref));
+  const id = exampleId(rule, index);
+  return h('span', { class: 'example', id },
+    h('button', {
+      type: 'button', class: 'icon-btn', 'aria-label': 'Écouter l’exemple',
+      onclick: () => { if (isCurrent(id)) toggle(); else playList([clips(rule)[index]], 0, VOICE); },
+    }, icon('play')),
+    h('button', { type: 'button', class: 'example-open', onclick: () => openVerse(ref), 'aria-label': `Voir le verset ${ref}` },
+      h('span', { class: 'quran', lang: 'ar', dir: 'rtl' }, pieces),
+      h('span', { class: 'ref' }, ref)));
 }
 
 /** Fiche d'une règle, dans la langue choisie. Sert aussi au volet ouvert depuis le Coran. */
@@ -67,7 +82,7 @@ export function ruleCard(rule, lang = settings.tajwidLang) {
         h('dt', {}, fr ? 'Lettres' : 'الحروف'),
         h('dd', { class: 'ar', dir: fr && /[a-zışğ]/i.test(rule.letters) ? 'ltr' : 'rtl' }, fr ? rule.letters : rule.lettersAr || rule.letters)),
       rule.beats && h('div', {}, h('dt', {}, fr ? 'Durée' : 'المقدار'), h('dd', {}, fr ? rule.beats : beatsAr))),
-    rule.ex.length > 0 && h('div', { class: 'examples' }, rule.ex.map((e) => example(e, rule))));
+    rule.ex.length > 0 && h('div', { class: 'examples' }, rule.ex.map((e, i) => example(e, rule, i))));
 }
 
 const COLOURED = RULES.filter((r) => r.color);
@@ -80,9 +95,11 @@ function categoryPage(root, cat) {
     list.replaceChildren(...RULES.filter((r) => r.cat === cat.id).map((r) => ruleCard(r)));
     title.replaceChildren(settings.tajwidLang === 'ar' ? cat.ar : cat.fr);
   };
+  const listenAll = () => playList(RULES.filter((r) => r.cat === cat.id).flatMap(clips), 0, VOICE);
   const head = subHead(cat.fr, '#/tajwid');
   const title = head.querySelector('h1');
-  root.append(head, h('div', { class: 'under-head' }, explainPicker(draw)), list, FROM_MACHINE ? h('p', { class: 'muted note' }, 'Traduction automatique, non relue') : '');
+  root.append(head, h('div', { class: 'under-head' }, explainPicker(draw)),
+    h('div', { class: 'listen-row' }, h('button', { type: 'button', class: 'btn', onclick: listenAll }, icon('play'), 'Écouter tous les exemples')), list, FROM_MACHINE ? h('p', { class: 'muted note' }, 'Traduction automatique, non relue') : '');
   draw();
 }
 

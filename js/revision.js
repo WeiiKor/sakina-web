@@ -72,7 +72,7 @@ export function calendarFile(events, title, text, link) {
 }
 
 /** Propose le fichier : feuille de partage sur iPhone, téléchargement ailleurs. */
-export async function shareCalendar(file) {
+export async function shareFile(file) {
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch { /* partage annulé */ }
     return;
@@ -83,3 +83,4 @@ export async function shareCalendar(file) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
+export const shareCalendar = shareFile;

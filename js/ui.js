@@ -1,6 +1,8 @@
 // Petites briques d'interface partagées. Tout passe par des nœuds texte : jamais de HTML externe injecté.
 
 import { t } from './i18n.js';
+import { settings, save } from './store.js';
+import { paletteColors } from './palette.js';
 
 const SPOKEN = new Set(['aria-label', 'placeholder', 'title', 'label']);
 
@@ -133,12 +135,15 @@ export function segmented(label, options, current, onpick) {
 
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
-/** 'light' (beige), 'dark' (marron foncé) ou 'auto' (suit l'appareil). */
-export function applyTheme(theme) {
+/** theme : 'light', 'dark' ou 'auto' (suit l'appareil). palette : voir palette.js. */
+export function applyTheme(theme = settings.theme, palette = settings.palette) {
   const dark = theme === 'dark' || (theme === 'auto' && systemDark.matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = dark ? '#1e1712' : '#f4ecdf';
-  window.SakinaAndroid?.setDark(dark);
+  const root = document.documentElement;
+  const colors = paletteColors(palette, dark);
+  root.dataset.theme = dark ? 'dark' : 'light';
+  for (const [name, value] of Object.entries(colors)) root.style.setProperty(`--${name}`, value);
+  document.querySelector('meta[name=theme-color]').content = colors.bg;
+  window.SakinaAndroid?.setColors(dark, colors.bg);
 }
 export const onSystemTheme = (fn) => systemDark.addEventListener('change', fn);
 
@@ -233,12 +238,22 @@ scrim.addEventListener('click', closePanel);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
 
 let toastTimer;
-export function toast(message) {
+/** Message bref. undo : fonction du bouton « Annuler ». */
+export function toast(message, undo) {
   const el = document.getElementById('toast');
-  el.textContent = t(message);
+  el.replaceChildren(h('span', {}, message), undo ? h('button', { type: 'button', onclick: () => { el.classList.remove('show'); undo(); } }, 'Annuler') : '');
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+  toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 7000 : 3500);
+}
+document.addEventListener('save-failed', () => toast('Enregistrement impossible : la mémoire de l’appareil est pleine.'));
+
+/** Fait une action qui efface quelque chose, et propose de l'annuler. keys : réglages concernés. */
+export function undoable(message, keys, action, refresh = () => {}) {
+  const before = structuredClone(Object.fromEntries(keys.map((k) => [k, settings[k]])));
+  const page = location.hash;
+  action();
+  toast(message, () => { save(before); if (location.hash === page) refresh(); });
 }
 
 export const loading = (text = 'Chargement…') => h('p', { class: 'state', role: 'status' }, text);

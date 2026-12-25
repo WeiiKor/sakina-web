@@ -251,6 +251,15 @@ export const TR = {
 
 /** Phrases à trous : [modèle français, remplacement turc]. */
 export const TR_PATTERNS = [
+  [/^Arrêt : (.+), verset (\d+)$/, 'Kaldığın yer: $1, $2. âyet'],
+  [/^Continuer au verset (\d+)$/, '$1. âyetten devam et'],
+  [/^Noter l’arrêt à (.+), verset (\d+)$/, 'Kaldığım yer: $1, $2. âyet'],
+  [/^Arrêt noté : (.+), verset (\d+)$/, 'Kaydedildi: $1, $2. âyet'],
+  [/^Lire jusqu’à (.+), verset (\d+)$/, '$1, $2. âyete kadar oku'],
+  [/^Encore (\d+) versets, pages (\d+) à (\d+)$/, '$1 âyet kaldı, $2-$3. sayfalar'],
+  [/^Page (\d+)$/, '$1. sayfa'],
+  [/^Alerte (.+) enregistrée\.$/, '$1 uyarısı kaydedildi.'],
+  [/^Alerte (.+) coupée\.$/, '$1 uyarısı kapatıldı.'],
   [/^Retirer le signet : (.+), verset (\d+)$/, 'Ayracı kaldır: $1, $2. âyet'],
   [/^dans (\d+) h (\d+)$/, '$1 sa $2 dk sonra'],
   [/^dans (\d+) min$/, '$1 dk sonra'],

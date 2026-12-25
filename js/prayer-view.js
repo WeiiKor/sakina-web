@@ -1,14 +1,16 @@
-import { h, svg, ar, icon, segmented, openPanel, closePanel, loading, failure, toast, mainHead, part } from './ui.js';
+import { h, ar, icon, segmented, openPanel, closePanel, loading, failure, toast, mainHead, part } from './ui.js';
 import { settings, save } from './store.js';
 import { LOCALE, t } from './i18n.js';
 import { isTool, renderTool, prayerTools } from './tools-view.js';
 import { languageList } from './settings-view.js';
 import {
-  PRAYERS, METHODS, sunAltitude, dateIn, addDays, localToMs, clock,
+  PRAYERS, METHODS, dateIn, addDays, clock,
 } from './prayer-times.js';
 import { DAILY_PRAYERS, today, timesFor, nextPrayer } from './schedule.js';
 import { bellButton } from './alerts-view.js';
 import { zakatCard } from './hawl.js';
+import { isTicked, toggleTick } from './progress.js';
+import { skyCard } from './sky.js';
 import { hijriText } from './calendar.js';
 import { locate, withCity, UNNAMED, searchCity, nearbyMosques } from './mosques.js';
 
@@ -23,34 +25,18 @@ function countdown(ms) {
   return hours ? `dans ${hours} h ${String(minutes % 60).padStart(2, '0')}` : `dans ${minutes} min`;
 }
 
-/* ---------- Ciel : la hauteur réelle du soleil sur 24 h ---------- */
-
-
-function skyArc(next) {
-  const { lat, lon, tz } = settings.place;
-  const W = 360;
-  const HORIZON = 62;
-  const start = localToMs(today(), '00:00', tz);
-  const alt = (t) => sunAltitude(t, lat, lon);
-  const steps = Array.from({ length: 97 }, (_, i) => start + i * 900e3);
-  const peak = Math.max(...steps.map((t) => Math.abs(alt(t))));
-  const x = (t) => ((t - start) / 864e5) * W;
-  const y = (t) => HORIZON - (alt(t) / peak) * 50;
-  const { calc } = timesFor(today());
-
-  return svg('svg', { viewBox: `0 0 ${W} 124`, class: 'arc', role: 'img', 'aria-label': t('Course du soleil aujourd’hui, avec les prières placées dessus') },
-    svg('line', { x1: 0, x2: W, y1: HORIZON, y2: HORIZON, class: 'horizon' }),
-    svg('path', { d: steps.map((t, i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(t).toFixed(1)}`).join(''), class: 'path' }),
-    ...DAILY_PRAYERS.filter((p) => calc[p.id]).map((p) =>
-      svg('circle', { cx: x(calc[p.id]), cy: y(calc[p.id]), r: p.id === next?.id ? 5 : 3, class: 'stop' })),
-    svg('circle', { cx: x(Date.now()), cy: y(Date.now()), r: 9, class: 'sun' }));
-}
-
-function skyPhase() {
-  const altitude = sunAltitude(Date.now(), settings.place.lat, settings.place.lon);
-  if (altitude < -12) return 'night';
-  if (altitude < 0) return 'twilight';
-  return altitude < 10 ? 'golden' : 'day';
+/** Case d'une prière déjà entrée : la même que dans « Suivi des prières », les widgets et la montre. */
+function tickButton({ y, m, d }, prayer) {
+  const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const button = h('button', { type: 'button', class: 'tick-btn', onclick: () => { toggleTick(key, prayer.id); show(); } }, h('i', {}, icon('check')));
+  const show = () => {
+    const on = isTicked(key, prayer.id);
+    button.classList.toggle('done', on);
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', t(`${prayer.fr} : prière faite`));
+  };
+  show();
+  return button;
 }
 
 /* ---------- Choix du lieu ---------- */
@@ -229,6 +215,7 @@ export function renderPrayer(root, [tool] = []) {
   let offset = 0;
   let next = null;
   let shownDay = '';
+  let drawn = 0;
 
   const dayKey = () => JSON.stringify(today());
 
@@ -250,19 +237,20 @@ export function renderPrayer(root, [tool] = []) {
     const atMosque = source === 'mosque';
     next = nextPrayer();
     shownDay = dayKey();
+    drawn = Date.now();
 
-    const sky = h('section', { class: `sky ${skyPhase()}`, 'aria-label': 'Prochaine prière' },
+    const sky = skyCard(next,
       h('div', { class: 'sky-text' },
         h('div', {}, h('p', { class: 'sky-name' }, next ? next.fr : '—'), next && h('p', { class: 'countdown' }, countdown(next.at - Date.now()))),
-        h('p', { class: 'sky-time num' }, next ? clock(next.at, place.tz) : '—')),
-      skyArc(next));
+        h('p', { class: 'sky-time num' }, next ? clock(next.at, place.tz) : '—')));
 
     const rows = PRAYERS.map((p) => {
       const isNext = next && offset === 0 && next.id === p.id && dateIn(next.at, place.tz).d === date.d;
       const fromMosque = atMosque && times.mosque[p.id];
       const jumua = friday && p.id === 'dhuhr' && atMosque && mosque?.jumua;
       return h('tr', { class: [p.info && 'info', isNext && 'next'].filter(Boolean).join(' '), 'aria-current': isNext ? 'time' : null },
-        h('th', { scope: 'row' }, h('span', {}, p.fr, jumua && h('small', { class: 'muted' }, 'Jumu‘a à la mosquée')), ar(p.ar, 'muted')),
+        !p.info && h('td', { class: 'tick-col' }, (offset < 0 || times.calc[p.id] <= Date.now()) && offset <= 0 && tickButton(date, p)),
+        h('th', { scope: 'row', colspan: p.info ? 2 : null }, h('span', {}, p.fr, jumua && h('small', { class: 'muted' }, 'Jumu‘a à la mosquée')), ar(p.ar, 'muted')),
         h('td', { class: atMosque && !fromMosque ? 'num fallback' : 'num' }, clock(fromMosque || times.calc[p.id], place.tz)),
         h('td', { class: 'bell-cell' }, !p.info && bellButton(p, () => draw())));
     });
@@ -318,9 +306,13 @@ export function renderPrayer(root, [tool] = []) {
     if (!next || next.at <= Date.now() || shownDay !== dayKey()) { draw(); return; }
     const el = root.querySelector('.countdown');
     if (el) el.textContent = t(countdown(next.at - Date.now()));
+    // Le soleil avance : on redessine le ciel toutes les cinq minutes.
+    if (Date.now() - drawn > 3e5 && !document.body.classList.contains('panel-open')) draw();
   };
   const timer = setInterval(tick, 5000);
+  const ticks = () => { if (settings.place) draw(); };
+  window.addEventListener('tracker-changed', ticks);
   const wake = () => { if (!document.hidden) { draw(); nameCity(); } };
   document.addEventListener('visibilitychange', wake);
-  return () => { closed = true; clearInterval(timer); document.removeEventListener('visibilitychange', wake); };
+  return () => { closed = true; window.removeEventListener('tracker-changed', ticks); clearInterval(timer); document.removeEventListener('visibilitychange', wake); };
 }

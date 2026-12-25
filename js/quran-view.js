@@ -1,9 +1,9 @@
-import { h, ar, icon, openPanel, loading, failure, fold, mainHead, part, backLink, subHead, toast } from './ui.js';
+import { h, ar, icon, openPanel, loading, failure, fold, mainHead, part, backLink, subHead, toast, undoable } from './ui.js';
 import { settings, save } from './store.js';
 import { surahs, getSurah, parseTajwid, versePhonetic } from './quran.js';
 import { LANG, t } from './i18n.js';
 import { explainPicker } from './settings-view.js';
-import { quranTools, isProgressPage, renderProgress, starButton, readButton } from './progress-view.js';
+import { quranTools, isProgressPage, renderProgress, starButton, readButton, showStop } from './progress-view.js';
 import { kahfCard, kahfReadButton } from './kahf.js';
 import { revisedButton } from './revision-view.js';
 import { recite, openAudioSettings } from './recitation.js';
@@ -28,7 +28,7 @@ function bookmarkCards(all, refresh) {
         h('span', { class: 'menu-text' }, h('strong', {}, name), h('span', { class: 'muted' }, `Verset ${ayah}`)), icon('next')),
       h('button', {
         type: 'button', class: 'icon-btn', 'aria-label': `Retirer le signet : ${name}, verset ${ayah}`,
-        onclick: () => { unmark(surah, ayah); row.classList.add('leaving'); setTimeout(() => { draw(); refresh(); }, 260); toast('Signet retiré.'); },
+        onclick: () => undoable('Signet retiré.', ['bookmarks'], () => { unmark(surah, ayah); row.classList.add('leaving'); setTimeout(() => { draw(); refresh(); }, 260); }, () => { draw(); refresh(); }),
       }, icon('close')));
     return row;
   };
@@ -101,10 +101,8 @@ function resume(surah) {
     h('button', {
       type: 'button', class: 'icon-btn', 'aria-label': 'Effacer la reprise',
       onclick: () => {
-        save({ lastRead: null });
-        box.classList.add('leaving');
-        setTimeout(() => box.remove(), 260);
-        toast('Reprise effacée. Elle reviendra à ta prochaine lecture.');
+        const hide = () => { box.classList.add('leaving'); setTimeout(() => { if (!settings.lastRead) box.hidden = true; }, 260); };
+        undoable('Reprise effacée. Elle reviendra à ta prochaine lecture.', ['lastRead'], () => { save({ lastRead: null }); hide(); }, () => { box.hidden = false; box.classList.remove('leaving'); });
       },
     }, icon('close')));
   return box;
@@ -132,7 +130,7 @@ function surahList(all, current) {
     !current && kahfSlot,
     last && !current && resume(last),
     !current && bookmarkCards(all, () => draw(list.parentElement?.querySelector('input')?.value)),
-    !current && part('Mes lectures', null, quranTools()),
+    !current && part('Mes lectures', null, quranTools(all)),
     part('Les sourates', null, h('input', {
       type: 'search', class: 'field search', placeholder: 'Nom ou numéro de sourate', 'aria-label': 'Chercher une sourate',
       oninput: (e) => draw(e.target.value),
@@ -228,6 +226,7 @@ function reader(surah, verses, all) {
         h('button', { type: 'button', class: 'btn quiet', onclick: () => openTafsir(surah, v) }, 'Tafsir')))));
 
   showBookmark(verseList, surah.id);
+  showStop(verseList, surah.id).catch(() => {});
 
   root.append(
     h('div', { class: 'reader-bar' },
@@ -264,6 +263,7 @@ export function renderQuran(root, [surahId, ayah]) {
   let alive = true;
   let observer;
   let release;
+  const left = new AbortController();
   root.classList.add('quran-layout');
   root.classList.toggle('reading', Boolean(id));
 
@@ -290,9 +290,13 @@ export function renderQuran(root, [surahId, ayah]) {
       if (target) { release = settleOn(target, article); light(target); } else scrollTo(0, 0);
 
       // Mémorise le verset lu : celui qui passe sous la barre, en haut de l'écran.
+      // Consulter un verset en passant (favori, exemple) ne déplace pas la reprise : il faut lire quelques secondes et défiler.
+      const opened = Date.now();
+      let moved = false;
+      addEventListener('scroll', () => { if (Date.now() - opened > 5000) moved = true; }, { passive: true, signal: left.signal });
       observer = new IntersectionObserver((entries) => {
         const seen = entries.find((x) => x.isIntersecting);
-        if (seen) save({ lastRead: { surah: id, ayah: Number(seen.target.dataset.ayah) } });
+        if (seen && moved) save({ lastRead: { surah: id, ayah: Number(seen.target.dataset.ayah) } });
       }, { rootMargin: '-20% 0px -78% 0px' });
       article.querySelectorAll('.verse').forEach((v) => observer.observe(v));
     } catch {
@@ -302,5 +306,5 @@ export function renderQuran(root, [surahId, ayah]) {
   };
   start();
 
-  return () => { alive = false; release?.(); observer?.disconnect(); root.classList.remove('quran-layout', 'reading'); };
+  return () => { alive = false; left.abort(); release?.(); observer?.disconnect(); root.classList.remove('quran-layout', 'reading'); };
 }

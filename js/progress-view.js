@@ -1,15 +1,15 @@
 // Pages rattachées au Coran : favoris, objectif de lecture, mémorisation.
 
-import { h, ar, icon, subHead, openPanel, closePanel, toast, segmented, loading, failure, fetchJSON } from './ui.js';
+import { h, ar, icon, menu, subHead, openPanel, closePanel, toast, undoable, segmented, loading, failure, fetchJSON } from './ui.js';
 import { settings, save } from './store.js';
-import { LANG } from './i18n.js';
+import { LANG, LOCALE } from './i18n.js';
 import { surahs, getSurah } from './quran.js';
 import { recite } from './recitation.js';
 import { revisionPage } from './revision-view.js';
 import { dueSurahs } from './revision.js';
 import { kahfPage } from './kahf.js';
 import {
-  PAGES, favorite, setFavorite, pages, pageOf, startKhatm, stopKhatm, khatmToday, readUpTo,
+  PAGES, favorite, setFavorite, pages, pageOf, startKhatm, stopKhatm, khatmToday, stoppedAt, stopAt, verseAfter, endOfPage, versesBetween,
   addToHifz, removeFromHifz, dueToday, review, hifzSummary,
 } from './progress.js';
 
@@ -20,10 +20,12 @@ const pageHead = subHead;
 function openNote(id, refresh) {
   const area = h('textarea', { class: 'field', rows: 5, 'aria-label': 'Note personnelle', placeholder: 'Note personnelle' });
   area.value = favorite(id)?.note || '';
+  // Une note commencée n'est jamais perdue, même si l'on ferme sans « Enregistrer ».
+  area.addEventListener('input', () => { if (favorite(id)) setFavorite(id, { ...favorite(id), note: area.value }); });
   openPanel('Favori', area,
     h('div', { class: 'row wrap' },
       h('button', { type: 'button', class: 'btn primary', onclick: () => { setFavorite(id, { ...favorite(id), note: area.value.trim() }); closePanel(); refresh(); } }, 'Enregistrer'),
-      h('button', { type: 'button', class: 'btn quiet danger', onclick: () => { setFavorite(id, null); closePanel(); refresh(); } }, 'Retirer des favoris')));
+      h('button', { type: 'button', class: 'btn quiet danger', onclick: () => { closePanel(); undoable('Retiré des favoris.', ['favorites'], () => { setFavorite(id, null); refresh(); }, refresh); } }, 'Retirer des favoris')));
 }
 
 /** Étoile : un toucher ajoute, un second ouvre la note. */
@@ -79,7 +81,8 @@ async function favoritesPage(root, alive) {
 async function khatmPage(root, alive) {
   const [starts, all] = await Promise.all([pages(), surahs()]);
   if (!alive()) return;
-  const where = (page) => { const [s, a] = starts[page - 1]; return { text: `${all[s - 1].name}, verset ${a}`, href: `#/coran/${s}/${a}` }; };
+  const name = ([s, a]) => `${all[s - 1].name}, verset ${a}`;
+  const link = ([s, a]) => `#/coran/${s}/${a}`;
 
   const draw = () => {
     const plan = khatmToday();
@@ -94,40 +97,72 @@ async function khatmPage(root, alive) {
       return;
     }
     const finished = plan.done >= PAGES;
-    const todayDone = plan.done >= plan.to;
-    const next = Math.min(PAGES, plan.done + 1);
+    const at = stoppedAt(starts, all);
+    const next = at ? verseAfter(at, all) : [1, 1];
+    const goal = endOfPage(plan.to, starts, all);
+    const left = versesBetween(at, goal, all);
+    // Verset affiché en dernier dans le Coran : proposé s'il est un peu plus loin que l'arrêt noté.
+    const seen = settings.lastRead && [settings.lastRead.surah, settings.lastRead.ayah];
+    const ahead = seen ? versesBetween(at, seen, all) : 0;
+
     root.replaceChildren(pageHead('Objectif de lecture', '#/coran'), h('div', { class: 'narrow stack' },
+      finished ? h('p', { class: 'state' }, 'Lecture complète terminée. Qu’Allah l’accepte.')
+        : h('div', { class: 'card stack' },
+          h('p', { class: 'muted' }, at ? 'Tu t’es arrêté à' : 'Tu commences à'),
+          h('h2', { class: 'stop-name' }, name(at || next)),
+          h('p', { class: 'muted' }, `Page ${pageOf(starts, at || next)}`),
+          h('a', { class: 'btn primary', href: link(next) }, icon('play'), at ? `Continuer au verset ${next[1]}` : 'Lire'),
+          ahead > 0 && ahead <= 300 && h('button', { type: 'button', class: 'btn', onclick: () => { stopAt(seen, starts, all); draw(); toast('Arrêt noté.'); } }, icon('flag'), `Noter l’arrêt à ${name(seen)}`),
+          h('p', { class: 'muted note' }, 'Pendant la lecture, touche le drapeau sous un verset pour noter où tu t’arrêtes. Un repère y reste affiché.')),
+      !finished && h('div', { class: 'card stack' },
+        h('h2', {}, 'Aujourd’hui'),
+        left <= 0 ? h('p', {}, 'Objectif du jour atteint.') : [
+          h('p', {}, `Lire jusqu’à ${name(goal)}`),
+          h('p', { class: 'muted' }, `Encore ${left} versets, pages ${pageOf(starts, next)} à ${plan.to}`),
+          h('button', { type: 'button', class: 'btn', onclick: () => undoable('Objectif du jour atteint.', ['khatm'], () => { stopAt(goal, starts, all); draw(); }, draw) }, 'J’ai tout lu')]),
       h('div', { class: 'card stack' },
-        h('p', { class: 'big num' }, `${Math.floor((plan.done / PAGES) * 100)} %`),
+        h('p', { class: 'big num' }, `${(Math.floor((plan.done / PAGES) * 1000) / 10).toLocaleString(LOCALE)} %`),
         h('progress', { max: PAGES, value: plan.done, 'aria-label': 'Progression de la lecture' }),
         h('p', { class: 'muted' }, `${plan.done} pages lues sur ${PAGES}`),
         !finished && h('p', { class: 'muted' }, `${plan.left} jours restants`)),
-      finished ? h('p', { class: 'state' }, 'Lecture complète terminée. Qu’Allah l’accepte.')
-        : h('div', { class: 'card stack' },
-          h('h2', {}, `Aujourd’hui : pages ${plan.from} à ${plan.to}`),
-          todayDone ? h('p', {}, 'Objectif du jour atteint.') : h('p', { class: 'muted' }, where(next).text),
-          h('div', { class: 'row wrap' },
-            h('a', { class: 'btn primary', href: where(next).href }, 'Lire'),
-            !todayDone && h('button', { type: 'button', class: 'btn', onclick: () => { readUpTo(plan.to); draw(); } }, 'J’ai tout lu')),
-          h('p', { class: 'muted note' }, 'Pendant la lecture, touche la coche sous un verset pour noter où tu t’es arrêté.')),
-      h('button', { type: 'button', class: 'btn quiet danger', onclick: () => { stopKhatm(); draw(); } }, 'Arrêter cet objectif')));
+      h('button', { type: 'button', class: 'btn quiet danger', onclick: () => undoable('Objectif arrêté.', ['khatm'], () => { stopKhatm(); draw(); }, draw) }, 'Arrêter cet objectif')));
   };
   draw();
 }
 
-/** Coche sous un verset : enregistre la progression, à la page entière. */
+/** Drapeau sous un verset : note que la lecture s'est arrêtée là. */
 export function readButton(surah, ayah) {
   return h('button', {
-    type: 'button', class: 'icon-btn', 'aria-label': 'Lu jusqu’ici',
-    onclick: async () => {
-      const starts = await pages();
-      const page = pageOf(starts, [surah.id, ayah]);
-      const following = ayah < surah.verses ? [surah.id, ayah + 1] : [surah.id + 1, 1];
-      const complete = page === PAGES ? surah.id === 114 && ayah === surah.verses : pageOf(starts, following) > page;
-      readUpTo(complete ? page : page - 1);
-      toast(`Progression notée : page ${page}.`);
+    type: 'button', class: 'icon-btn stop-btn', 'aria-label': 'Je m’arrête ici', 'aria-pressed': 'false',
+    onclick: async (e) => {
+      const list = e.currentTarget.closest('.verses');
+      try {
+        const [starts, all] = await Promise.all([pages(), surahs()]);
+        stopAt([surah.id, ayah], starts, all);
+        await showStop(list, surah.id);
+        toast(`Arrêt noté : ${surah.name}, verset ${ayah}`);
+      } catch { toast('Chargement impossible. Vérifie la connexion.'); }
     },
-  }, icon('check'));
+  }, icon('flag'));
+}
+
+/** Repères dans le texte : « Tu t'es arrêté ici » et la fin de l'objectif du jour. */
+export async function showStop(list, surah) {
+  if (!settings.khatm) return;
+  const [starts, all] = await Promise.all([pages(), surahs()]);
+  const plan = khatmToday();
+  const at = stoppedAt(starts, all);
+  const goal = endOfPage(plan.to, starts, all);
+  list.querySelectorAll('.stop-line').forEach((el) => el.remove());
+  for (const b of list.querySelectorAll('.stop-btn')) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }
+  const line = ([s, a], cls, name, text) => {
+    const verse = s === surah && list.querySelector(`#v${a}`);
+    if (verse) verse.append(h('p', { class: `stop-line ${cls}` }, icon(name), h('span', {}, text)));
+    return verse;
+  };
+  const here = at && line(at, 'here', 'flag', 'Tu t’es arrêté ici');
+  if (here) { const b = here.querySelector('.stop-btn'); b?.classList.add('on'); b?.setAttribute('aria-pressed', 'true'); }
+  if (versesBetween(at, goal, all) > 0) line(goal, 'goal', 'check', 'Fin de l’objectif du jour');
 }
 
 /* ---------- Mémorisation ---------- */
@@ -163,7 +198,7 @@ async function hifzPage(root, alive) {
         h('ul', { class: 'plain-list' }, summary.map((row) => h('li', {},
           h('a', { href: `#/coran/${row.surah}` }, all[row.surah - 1].name),
           h('span', { class: 'muted num' }, `${row.total} versets, dont ${row.solid} acquis`),
-          h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Supprimer ${all[row.surah - 1].name}`, onclick: () => { removeFromHifz(row.surah); home(); } }, icon('close'))))))));
+          h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Supprimer ${all[row.surah - 1].name}`, onclick: () => undoable('Sourate retirée de tes révisions.', ['hifz'], () => { removeFromHifz(row.surah); home(); }, home) }, icon('close'))))))));
   };
 
   const session = async (queue) => {
@@ -199,18 +234,20 @@ async function hifzPage(root, alive) {
 
 /* ---------- Accès depuis la liste des sourates ---------- */
 
-export function quranTools() {
+export function quranTools(all) {
   const plan = khatmToday();
+  const at = settings.khatm?.at;
   const due = dueToday().length;
   const toRevise = dueSurahs().length;
-  const tile = (href, name, title, detail) => h('a', { class: 'tile', href }, icon(name), h('span', {}, h('strong', {}, title), detail && h('small', { class: 'muted' }, detail)));
-  return h('div', { class: 'tiles' },
-    tile('#/coran/objectif', 'check', 'Objectif de lecture', plan && (plan.done >= plan.to ? 'Objectif du jour atteint.' : `Aujourd’hui : pages ${plan.from} à ${plan.to}`)),
-    tile('#/coran/revision', 'calendar', 'Réviser mes sourates', toRevise > 0 && `${toRevise} sourate${toRevise > 1 ? 's' : ''} à réviser aujourd’hui`),
-    tile('#/coran/memo', 'repeat', 'Mémorisation', due > 0 && `${due} versets à réviser aujourd’hui`),
-    tile('#/coran/kahf', 'sun', 'Al-Kahf du vendredi'),
-    tile('#/coran/favoris', 'star', 'Favoris'),
-    tile('#/tafsir', 'tafsir', 'Tafsirs à télécharger'));
+  const row = (href, symbol, title, detail) => ({ href, icon: symbol, title, detail });
+  const small = (href, name, title) => h('a', { class: 'tile small', href }, icon(name), h('span', {}, title));
+  return h('div', { class: 'stack' },
+    menu([
+      row('#/coran/objectif', 'flag', 'Objectif de lecture', !plan ? 'Finir le Coran à ton rythme' : plan.done >= plan.to ? 'Objectif du jour atteint.' : at ? `Arrêt : ${all[at[0] - 1].name}, verset ${at[1]}` : `Aujourd’hui : pages ${plan.from} à ${plan.to}`),
+      row('#/coran/revision', 'calendar', 'Réviser mes sourates', toRevise > 0 ? `${toRevise} sourate${toRevise > 1 ? 's' : ''} à réviser aujourd’hui` : Object.keys(settings.known).length ? 'Rien à réviser aujourd’hui' : 'Garder les sourates que tu connais'),
+      row('#/coran/memo', 'repeat', 'Mémorisation', due > 0 ? `${due} versets à réviser aujourd’hui` : Object.keys(settings.hifz).length ? 'Rien à réviser aujourd’hui' : 'Apprendre de nouveaux versets')]),
+    h('div', { class: 'tiles three' },
+      small('#/coran/favoris', 'star', 'Favoris'), small('#/coran/kahf', 'sun', 'Al-Kahf'), small('#/tafsir', 'tafsir', 'Tafsirs')));
 }
 
 const PAGE_RENDERERS = { kahf: kahfPage, revision: revisionPage, favoris: favoritesPage, objectif: khatmPage, memo: hifzPage };
