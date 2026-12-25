@@ -56,6 +56,21 @@ function bookmarkButton(surah, ayah) {
   return button;
 }
 
+const TOUCHES = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+
+/** Place le verset juste sous la barre et l'y garde si la page bouge encore, jusqu'au premier geste ou 4 secondes. */
+function settleOn(verse, article) {
+  const bar = article.querySelector('.reader-bar');
+  const place = () => scrollTo(0, Math.max(0, verse.getBoundingClientRect().top + scrollY - bar.offsetHeight - 10));
+  const watch = new ResizeObserver(place);
+  const stop = () => { watch.disconnect(); clearTimeout(timer); TOUCHES.forEach((name) => removeEventListener(name, stop, true)); };
+  const timer = setTimeout(stop, 4000);
+  TOUCHES.forEach((name) => addEventListener(name, stop, { capture: true, passive: true }));
+  place();
+  watch.observe(article);
+  return stop;
+}
+
 /** Montre le verset où l'on arrive, puis s'efface. Un signet garde sa propre couleur. */
 function light(verse) {
   verse.classList.add('lit');
@@ -248,6 +263,7 @@ export function renderQuran(root, [surahId, ayah]) {
   const id = Number(surahId) || null;
   let alive = true;
   let observer;
+  let release;
   root.classList.add('quran-layout');
   root.classList.toggle('reading', Boolean(id));
 
@@ -267,16 +283,17 @@ export function renderQuran(root, [surahId, ayah]) {
       const article = reader(surah, verses, all);
       slot.replaceChildren(article);
 
-      await document.fonts?.ready;
+      // La police change la hauteur des versets : on l'attend avant de se placer, sans bloquer hors ligne.
+      await Promise.race([Promise.allSettled([document.fonts?.load('28px "Amiri Quran"', BASMALA), document.fonts?.ready]), new Promise((done) => { setTimeout(done, 1200); })]);
       if (!alive) return;
       const target = ayah && article.querySelector(`#v${Number(ayah)}`);
-      if (target) { target.scrollIntoView({ block: 'center' }); light(target); } else scrollTo(0, 0);
+      if (target) { release = settleOn(target, article); light(target); } else scrollTo(0, 0);
 
-      // Mémorise le verset qui traverse le milieu de l'écran.
+      // Mémorise le verset lu : celui qui passe sous la barre, en haut de l'écran.
       observer = new IntersectionObserver((entries) => {
         const seen = entries.find((x) => x.isIntersecting);
         if (seen) save({ lastRead: { surah: id, ayah: Number(seen.target.dataset.ayah) } });
-      }, { rootMargin: '-45% 0px -45% 0px' });
+      }, { rootMargin: '-20% 0px -78% 0px' });
       article.querySelectorAll('.verse').forEach((v) => observer.observe(v));
     } catch {
       if (alive) root.replaceChildren(subHead('Coran', '#/coran'),
@@ -285,5 +302,5 @@ export function renderQuran(root, [surahId, ayah]) {
   };
   start();
 
-  return () => { alive = false; observer?.disconnect(); root.classList.remove('quran-layout', 'reading'); };
+  return () => { alive = false; release?.(); observer?.disconnect(); root.classList.remove('quran-layout', 'reading'); };
 }
