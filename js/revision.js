@@ -58,14 +58,14 @@ export const catchUp = (surahs) => save({ known: spread({ ...settings.known }, d
 const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '');
 const escape = (s) => s.replace(/([,;\\])/g, '\\$1');
 
-/** Fichier pour l'app Calendrier, qui sonne même app fermée. events : [{ id, at, daily }] ; daily = « HH:MM » chaque jour. */
+/** Fichier pour l'app Calendrier, qui sonne même app fermée. events : [{ id, at, daily, title }] ; daily = « HH:MM » chaque jour ; title remplace le titre commun. */
 export function calendarFile(events, title, text, link) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sakina//Rappels//FR'];
-  for (const { id, at, daily } of events) {
+  for (const { id, at, daily, title: own = title, minutes = 15 } of events) {
     lines.push('BEGIN:VEVENT', `UID:${id}@sakina.app`, `DTSTAMP:${stamp(Date.now())}`,
-      daily ? `DTSTART:${dayKey().replace(/-/g, '')}T${daily.replace(':', '')}00` : `DTSTART:${stamp(at)}`, 'DURATION:PT15M',
-      ...(daily ? ['RRULE:FREQ=DAILY'] : []), `SUMMARY:${escape(title)}`, `DESCRIPTION:${escape(text)}`, ...(link ? [`URL:${link}`] : []),
-      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+      daily ? `DTSTART:${dayKey().replace(/-/g, '')}T${daily.replace(':', '')}00` : `DTSTART:${stamp(at)}`, `DURATION:PT${minutes}M`, 'TRANSP:TRANSPARENT',
+      ...(daily ? ['RRULE:FREQ=DAILY'] : []), `SUMMARY:${escape(own)}`, `DESCRIPTION:${escape(text)}`, ...(link ? [`URL:${link}`] : []),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(own)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');
   return new File([`${lines.join('\r\n')}\r\n`], 'sakina.ics', { type: 'text/calendar' });
@@ -73,7 +73,9 @@ export function calendarFile(events, title, text, link) {
 
 /** Propose le fichier : feuille de partage sur iPhone, téléchargement ailleurs. */
 export async function shareFile(file) {
-  if (navigator.canShare?.({ files: [file] })) {
+  // Safari ouvre lui-même un fichier calendrier et propose de tout ajouter ; la feuille de partage, elle, ne le propose plus.
+  const safari = file.type === 'text/calendar' && !window.Capacitor?.isNativePlatform?.() && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  if (!safari && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch { /* partage annulé */ }
     return;
   }

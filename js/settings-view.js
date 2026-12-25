@@ -2,10 +2,11 @@
 
 import { h, icon, segmented, subHead, part, applyTheme, openPanel, closePanel, menu, toast } from './ui.js';
 import { settings, save, exportData, readCopy, restoreCopy } from './store.js';
-import { shareFile } from './revision.js';
+import { shareFile, shareCalendar, calendarFile } from './revision.js';
+import { comingPrayers } from './schedule.js';
 import { dayKey } from './progress.js';
 import { PALETTES, paletteColors } from './palette.js';
-import { LANG, LANGUAGES, OWN_NAME, LOCALE } from './i18n.js';
+import { LANG, LANGUAGES, OWN_NAME, LOCALE, t } from './i18n.js';
 import { METHODS } from './prayer-times.js';
 import { DEFAULT_TAFSIR } from './tafsir.js';
 import { placePicker, openMethod } from './prayer-view.js';
@@ -30,6 +31,20 @@ export const explainPicker = (refresh = () => {}) => (LANG === 'ar' ? '' : segme
 onAndroid('saved', ({ ok }) => toast(ok ? 'Copie enregistrée.' : 'La copie n’a pas pu être enregistrée.'));
 
 /** Copie de tous les suivis dans un fichier, et reprise d'une copie : changement de téléphone, réinstallation. */
+const CALENDAR_DAYS = 90;
+/** Prières dans l'app Calendrier : une Apple Watch prévient alors de son côté, pendant que l'iPhone joue l'adhan. */
+function calendarSection() {
+  const add = () => {
+    if (!settings.place) { toast('Choisis d’abord ta ville.'); return; }
+    const events = comingPrayers(CALENDAR_DAYS).map((p) => ({ id: `priere-${p.id}-${p.day}`, at: p.at, title: t(p.fr), minutes: 5 }));
+    shareCalendar(calendarFile(events, t('Prière'), settings.place.name));
+  };
+  return part('Prières dans le calendrier', 'Pour être prévenu aussi sur la montre.', h('div', { class: 'card stack' },
+    h('p', {}, 'Ajoute les cinq prières des 90 prochains jours, avec une alerte à l’heure. Sur iPhone, ouvre cette page dans Safari.'),
+    h('p', { class: 'muted' }, 'Range-les dans un calendrier à part, pour pouvoir les enlever d’un coup. Si tu changes de ville ou de méthode, enlève-les et recommence.'),
+    h('button', { type: 'button', class: 'btn', onclick: add }, icon('calendar'), 'Ajouter mes prières')));
+}
+
 function dataSection() {
   const keep = () => {
     const name = `sakina-${dayKey()}.json`;
@@ -107,6 +122,7 @@ export function renderSettings(root) {
       toggle('Phonétique du Coran', 'Prononciation approximative, en lettres latines', settings.reader.phonetic, reader('phonetic')),
       toggle('Phonétique des adhkar', null, settings.adhkarPhonetic, (adhkarPhonetic) => save({ adhkarPhonetic })))),
     part('Horaires', null, placeRow),
+    !NATIVE && calendarSection(), // dans l'app installée, iOS ne propose pas d'ajouter le fichier
     ANDROID && part('Widgets et montre', null, h('div', { class: 'card stack' },
       h('p', {}, 'Touche un widget pour l’ajouter à l’écran d’accueil.'),
       h('div', { class: 'row wrap' }, [['next', 'Prochaine prière'], ['done', 'Prières faites'], ['ramadan', 'Ramadan'], ['dhikr', 'Dhikr'], ['tajwid', 'Tajwid']].map(([id, name]) =>

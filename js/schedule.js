@@ -25,3 +25,11 @@ export function aroundNow() {
 }
 
 export const nextPrayer = () => aroundNow().find((p) => p.at > Date.now()) || null;
+
+/** Les cinq prières des `days` prochains jours : [{ id, fr, day, at }]. */
+export function comingPrayers(days, now = Date.now()) {
+  return Array.from({ length: days }, (_, n) => addDays(today(), n)).flatMap((date) => {
+    const times = timesFor(date);
+    return DAILY_PRAYERS.map((p) => ({ id: p.id, fr: p.fr, day: `${date.y}-${date.m}-${date.d}`, at: mainTime(times, p.id) }));
+  }).filter((p) => p.at > now);
+}
