@@ -9,7 +9,8 @@ const DEFAULTS = {
   lang: FIRST_LANG,           // 'fr' | 'tr' | 'en' | 'ar'
   place: null,            // { name, lat, lon, tz }
   theme: 'light',         // 'light' | 'dark' | 'auto'
-  palette: 'beige',       // identifiant de js/palette.js, ou une couleur #rrggbb
+  palette: 'beige',       // identifiant de js/palette.js, ou une couleur libre « lch:teinte:intensité »
+  ownColor: '',           // dernière couleur libre, gardée quand on essaie une palette
   source: 'calc',         // 'calc' | 'mosque'
   method: 'mf',
   custom: { fajr: 15, isha: 15 },
@@ -30,6 +31,7 @@ const DEFAULTS = {
   hifz: {},               // { 'sourate:verset': { step, due } }
   known: {},              // sourates connues : { [id]: { every, due, last } }
   reviseEvery: 7,
+  quiz: { source: 'range', from: [78, 1], to: [114, 6], mode: 'choice' }, // « Devine la suite »
   reviseAt: '',           // heure du rappel de révision
   kahf: { evening: true, morning: true, delay: 30, read: '' },
   tracker: {},            // { 'AAAA-MM-JJ': ['fajr', ...] }

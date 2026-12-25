@@ -39,6 +39,7 @@ const ICONS = {
   coins: 'M12 4c4 0 7 1.200 7 2.700S16 9.400 12 9.400 5 8.200 5 6.700 8 4 12 4M5 6.700v5.300c0 1.500 3 2.700 7 2.700s7-1.200 7-2.700V6.700M5 12v5.300C5 18.800 8 20 12 20s7-1.200 7-2.700V12',
   adhkar: 'M12 4.500a7.500 7.500 0 1 0 .01 0M12 2v5M9.500 21.500l2.500-2 2.500 2M4.500 12h.01M19.500 12h.01M6.700 6.700h.01M17.300 6.700h.01M6.700 17.300h.01M17.300 17.300h.01',
   mosque: 'M3 20.500h18M5 20.500V13h14v7.500M6 13c0-4 3.500-5 6-8 2.500 3 6 4 6 8M12 5V3M10 20.500V18a2 2 0 0 1 4 0v2.500',
+  quiz: 'M12 3.500a8.500 8.500 0 1 0 .01 0M9.500 9.800a2.500 2.500 0 1 1 3.600 2.200c-.8.4-1.100.9-1.100 1.700M12 16.600h.01',
   route: 'M20.500 3.500L3.500 10.500l7 3 3 7z',
   prayer: 'M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4.6 9.6l2 1.6M19.4 9.6l-2 1.6M8 21.5h8',
   quran: 'M12 6.5C10 5 7 4.500 3.500 4.500v14C7 18.500 10 19 12 20.500 14 19 17 18.500 20.500 18.500v-14C17 4.500 14 5 12 6.500zM12 6.500v14',
@@ -73,6 +74,12 @@ export function icon(name) {
 }
 
 export const ar = (text, cls = '') => h('span', { lang: 'ar', dir: 'rtl', class: `ar ${cls}` }, text);
+
+/** Texte arabe où chaque fin de verset « ۝٣ » devient un rond avec son numéro, quelle que soit la police. */
+export const numbered = (text) => text.split(/(\S+\s*\u06DD[\u0660-\u0669]+[\uFD3E.،]*)/).map((x) => {
+  const [, word, number, end] = /^(\S+)\s*\u06DD([\u0660-\u0669]+)(.*)$/.exec(x) || [];
+  return word ? h('span', { class: 'verse-end' }, word, h('span', { class: 'ayah-num' }, number), end) : x; // le rond reste avec son dernier mot
+});
 
 /** En-tête d'une rubrique : titre, éléments propres à la page, puis accès aux réglages. */
 export const mainHead = (title, ...extra) => h('header', { class: 'page-head' }, h('h1', {}, title),

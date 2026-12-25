@@ -50,10 +50,23 @@ function toHex(L, C, H) {
 /** Couleur choisie à la main : sa teinte et sa vivacité, appliquées aux mêmes clartés. */
 const custom = (hex) => { const [, c, hue] = toLch(hex); const k = Math.min(1.7, c / 0.075); return { hue, soft: Math.min(1, k * 0.75), strong: k }; };
 
-/** Les neuf couleurs de l'app, en clair ou en sombre. choice : identifiant d'une palette, ou #rrggbb. */
+/** Couleur libre : [teinte 0-359, intensité 0-100]. Les anciennes étaient enregistrées en #rrggbb. */
+export function ownColor(choice) {
+  const own = /^lch:(\d+):(\d+)$/.exec(choice || '');
+  if (own) return [Number(own[1]), Number(own[2])];
+  const old = /^#[0-9a-f]{6}$/i.test(choice || '') ? custom(choice) : PALETTES.find((x) => x.id === choice && x.hue != null) || { hue: 60, strong: 0.9 };
+  return [Math.round(old.hue + 360) % 360, Math.round(Math.min(100, (old.strong / 1.7) * 100))];
+}
+export const isOwnColor = (choice) => /^(lch:|#)/.test(choice || '');
+/** Couleurs du cercle, pour dessiner la réglette. */
+export const RAINBOW = Array.from({ length: 13 }, (_, i) => toHex(0.62, 0.13, i * 30));
+export const vivid = (hue, strength) => toHex(0.62, (0.13 * strength) / 100, hue);
+
+/** Les neuf couleurs de l'app, en clair ou en sombre. choice : identifiant d'une palette, ou couleur libre. */
 export function paletteColors(choice, dark) {
   const base = BASE[dark ? 'dark' : 'light'];
-  const p = /^#[0-9a-f]{6}$/i.test(choice || '') ? custom(choice) : PALETTES.find((x) => x.id === choice) || PALETTES[0];
+  const [hue, strength] = isOwnColor(choice) ? ownColor(choice) : [];
+  const p = hue != null ? { hue, soft: Math.min(1, (strength / 100) * 1.3), strong: (strength / 100) * 1.7 } : PALETTES.find((x) => x.id === choice) || PALETTES[0];
   if (p.hue == null) return base;
   return Object.fromEntries(Object.entries(base).map(([name, hex]) => {
     const [L, C] = toLch(hex);

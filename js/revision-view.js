@@ -59,11 +59,18 @@ export async function revisionPage(root, alive) {
     return select;
   };
 
+  // Le champ garde sa place quand on choisit l'heure : le redessiner refermerait la roulette de l'iPhone.
+  const toCalendar = !NATIVE && h('button', { type: 'button', class: 'btn', hidden: !settings.reviseAt, onclick: () => addToCalendar(settings.reviseAt) }, icon('calendar'), 'Ajouter à mon calendrier');
+  const time = h('input', {
+    type: 'time', class: 'field short', value: settings.reviseAt,
+    onchange: () => { save({ reviseAt: time.value }); if (time.value) askPermission(); if (toCalendar) toCalendar.hidden = !time.value; },
+  });
+
   const draw = () => {
     updateBadge();
     const ids = Object.keys(settings.known).map(Number);
     const due = dueSurahs();
-    const head = subHead('Réviser mes sourates', '#/coran');
+    const head = subHead('Réviser mes sourates', '#/coran/reviser');
     const defaultRhythm = h('label', { class: 'setting' }, h('span', {}, 'Revoir chaque sourate tous les'), rhythm(settings.reviseEvery, 'Rythme', (n) => { save({ reviseEvery: n }); draw(); }));
 
     if (!ids.length) {
@@ -93,8 +100,8 @@ export async function revisionPage(root, alive) {
         h('div', { class: 'card stack' },
           h('h2', {}, 'Rappel quotidien'),
           h('label', { class: 'setting' }, h('span', {}, 'Heure du rappel'),
-            h('input', { type: 'time', class: 'field short', value: settings.reviseAt, onchange: (e) => { save({ reviseAt: e.target.value }); if (e.target.value) askPermission(); draw(); } })),
-          !NATIVE && settings.reviseAt && h('button', { type: 'button', class: 'btn', onclick: () => addToCalendar(settings.reviseAt) }, icon('calendar'), 'Ajouter à mon calendrier'),
+            time),
+          toCalendar,
           h('p', { class: 'muted note' }, NATIVE ? 'Tu reçois la notification même app fermée. Touche-la pour ouvrir la bonne page.' : 'L’app te prévient à cette heure si elle est ouverte. Pour un rappel même app fermée, ajoute-le à ton calendrier : il sonnera chaque jour. Si tu changes l’heure, supprime l’ancien rappel du calendrier.'))),
       h('div', { class: 'card' },
         h('div', { class: 'setting' }, h('h2', {}, `Mes sourates (${ids.length})`), h('button', { type: 'button', class: 'btn quiet', onclick: () => openPicker(all, draw) }, 'Modifier')),

@@ -117,7 +117,7 @@ function surahList(all, current) {
       h('a', { href: `#/coran/${s.id}`, class: marked(s.id) ? 'marked' : null, 'aria-current': s.id === current ? 'page' : null },
         h('span', { class: 'num id' }, String(s.id)),
         h('span', { class: 'names' }, h('strong', {}, s.name),
-          h('span', { class: 'muted' }, `${s.meaning} · ${s.verses} versets`)),
+          h('span', { class: 'muted' }, h('bdi', {}, s.meaning), ' · ', `${s.verses} versets`)),
         h('span', { class: 'surah-end' }, marked(s.id) && icon('bookmarkOn'), ar(s.ar, 'surah-ar'))))) : [h('li', { class: 'state' }, `Aucune sourate pour « ${query} ».`)]));
   };
   draw();
@@ -237,7 +237,7 @@ function reader(surah, verses, all) {
       resize(-3, 'Réduire le texte', 'A−'), resize(3, 'Agrandir le texte', 'A+')),
     h('header', { class: 'surah-head' },
       h('h1', {}, surah.name), ar(surah.ar, 'surah-title'),
-      h('p', { class: 'muted' }, `${surah.meaning} · ${surah.verses} versets · ${surah.place === 'makkah' ? 'Mecquoise' : 'Médinoise'}`)),
+      h('p', { class: 'muted' }, h('bdi', {}, surah.meaning), ' · ', `${surah.verses} versets`, ' · ', surah.place === 'makkah' ? 'Mecquoise' : 'Médinoise')),
     surah.bismillah ? h('p', { class: 'quran basmala', lang: 'ar', dir: 'rtl' }, BASMALA) : '',
     h('div', { class: 'listen-row' },
       h('button', { type: 'button', class: 'btn', onclick: () => recite(surah, 1) }, icon('play'), 'Écouter la sourate'),

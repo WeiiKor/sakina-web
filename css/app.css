@@ -791,7 +791,6 @@ body::before { content: ''; position: fixed; z-index: 8; inset: 0 0 auto; height
 .palette-chip i { width: 20px; height: 20px; border-radius: 50%; }
 .palette-chip i + i { width: 13px; height: 13px; }
 .palette-chip.any { border: 0; background: conic-gradient(#b5533c, #b58b2f, #6b8f3a, #2f8f7a, #3c74b5, #7b55b5, #b5487f, #b5533c); }
-.own-color { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .palettes > :focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Message avec « Annuler » */
@@ -844,3 +843,49 @@ progress::-moz-progress-bar { background: var(--accent); }
 .hadith-full .proof .dhikr-ar { font-size: 1.5rem; line-height: 2.1; }
 .hadith-full .proof p:nth-child(2):not(.proof-ref) { font-size: 1.0625rem; line-height: 1.6; }
 .day-nav .icon-btn:disabled { opacity: 0.3; }
+
+/* Couleur libre */
+.mixer { display: grid; gap: 14px; }
+.mixer[hidden] { display: none; }
+.mixer label { display: grid; gap: 6px; font-weight: 550; }
+.range { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.range::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; background: var(--track); }
+.range::-moz-range-track { height: 16px; border-radius: 8px; background: var(--track); }
+.range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 32px; height: 32px; margin-top: -8px; border-radius: 50%; border: 4px solid #fff; background: var(--thumb); box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); }
+.range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 4px solid #fff; background: var(--thumb); box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); }
+.range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+
+/* Numéro de verset dans une invocation */
+.verse-end { white-space: nowrap; }
+.ayah-num { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin-inline: 0.3em; border: 1.5px solid currentColor; border-radius: 1em; font-size: 0.68em; line-height: 1; vertical-align: 0.15em; color: var(--accent); }
+
+/* Devine la suite */
+.quiz-bound { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 10px; }
+.quiz-bound > :first-child { grid-column: 1 / -1; }
+.quiz-bound select { min-width: 0; width: 100%; }
+.quiz-bound .field.short { width: 78px; }
+.quiz-bound label { display: flex; align-items: center; gap: 8px; }
+.quiz-verse { display: grid; gap: 8px; }
+.quiz-verse .quran, .answer .quran { display: block; }
+.answers { display: grid; gap: 10px; }
+.answers.names { grid-template-columns: 1fr 1fr; }
+.answer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); color: inherit; text-align: start; font-weight: 600; transition: background-color 0.2s, border-color 0.2s, transform 0.18s var(--ease); }
+.answer > span { flex: 1; min-width: 0; }
+.answer .quran { font-size: 22px; line-height: 2; font-weight: 400; }
+.answer .phonetic { display: block; font-weight: 400; font-size: 0.875rem; }
+.answer:active:not(:disabled) { transform: scale(0.98); }
+.answer:disabled { opacity: 0.6; }
+.answer.right, .answer.wrong { opacity: 1; }
+.answer.right { border-color: var(--accent); background: var(--accent-soft); }
+.answer.wrong { border-style: dashed; border-color: var(--muted); }
+.answer > .icon { flex: none; width: 22px; height: 22px; stroke-width: 2.6; }
+.quiz-where { display: flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none; }
+.quiz-where .icon { margin-inline-start: auto; }
+.narrow > .stack > .card { scroll-margin-bottom: calc(var(--safe-b, 0px) + 92px); }
+
+/* Liens assez grands pour le doigt */
+.card-title, .due-name a, .plain-list a, .proof a, .salat a { display: inline-flex; align-items: center; min-height: 40px; }
+.color-key summary { min-height: 44px; }
+
+/* La barre d'écoute ne cache pas la fin de la page */
+body:has(#player) #view { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 104px); }

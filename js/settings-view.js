@@ -5,7 +5,7 @@ import { settings, save, exportData, readCopy, restoreCopy } from './store.js';
 import { shareFile, shareCalendar, calendarFile } from './revision.js';
 import { comingPrayers } from './schedule.js';
 import { dayKey } from './progress.js';
-import { PALETTES, paletteColors } from './palette.js';
+import { PALETTES, paletteColors, ownColor, isOwnColor, RAINBOW, vivid } from './palette.js';
 import { LANG, LANGUAGES, OWN_NAME, LOCALE, t } from './i18n.js';
 import { METHODS } from './prayer-times.js';
 import { DEFAULT_TAFSIR } from './tafsir.js';
@@ -92,22 +92,55 @@ export function renderSettings(root) {
 
   // Palettes toutes prêtes, puis une couleur libre.
   const palettes = h('div', { class: 'palettes', role: 'radiogroup', 'aria-label': 'Couleur' });
-  const isOwn = () => settings.palette.startsWith('#');
-  const drawPalettes = () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    const chip = (choice) => { const c = paletteColors(choice, dark); return h('span', { class: 'palette-chip', 'aria-hidden': 'true', style: `background:${c.bg};border-color:${c.line}` }, h('i', { style: `background:${c.accent}` }), h('i', { style: `background:${c.sunken}` })); };
-    const own = h('input', {
-      type: 'color', class: 'own-color', value: isOwn() ? settings.palette : '#7a4b2a', 'aria-label': 'Choisir ma couleur',
-      oninput: (e) => { save({ palette: e.target.value }); applyTheme(); },
-      onchange: () => drawPalettes(),
+  const mixer = h('div', { class: 'mixer' });
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  const paint = (chip, choice) => {
+    const c = paletteColors(choice, isDark());
+    chip.style.cssText = `background:${c.bg};border-color:${c.line}`;
+    chip.replaceChildren(h('i', { style: `background:${c.accent}` }), h('i', { style: `background:${c.sunken}` }));
+    return chip;
+  };
+  const chipOf = (choice) => paint(h('span', { class: 'palette-chip', 'aria-hidden': 'true' }), choice);
+
+  /** Deux réglettes dessinées par l'app : le sélecteur du téléphone se fermait ou ne s'ouvrait pas. */
+  const drawMixer = (chip) => {
+    mixer.hidden = !isOwnColor(settings.palette);
+    if (mixer.hidden) { mixer.replaceChildren(); return; }
+    let [hue, strength] = ownColor(settings.palette);
+    const slider = (label, max, min, value, onmove) => h('input', {
+      type: 'range', class: 'range', dir: 'ltr', min, max, value, 'aria-label': label,
+      oninput: (e) => { onmove(Number(e.target.value)); show(); }, onchange: () => keep(),
     });
+    const hues = slider('Teinte', 359, 0, hue, (v) => { hue = v; });
+    const force = slider('Intensité', 100, 10, strength, (v) => { strength = v; });
+    hues.value = hue; force.value = strength; // après les bornes, sinon le navigateur arrondit
+    const choice = () => `lch:${hue}:${strength}`;
+    const show = () => {
+      hues.style.setProperty('--track', `linear-gradient(90deg, ${RAINBOW.join(', ')})`);
+      hues.style.setProperty('--thumb', vivid(hue, 100));
+      force.style.setProperty('--track', `linear-gradient(90deg, ${vivid(hue, 10)}, ${vivid(hue, 100)})`);
+      force.style.setProperty('--thumb', vivid(hue, strength));
+      applyTheme(settings.theme, choice());
+      paint(chip, choice());
+    };
+    const keep = () => save({ palette: choice(), ownColor: choice() });
+    mixer.replaceChildren(h('label', {}, h('span', {}, 'Teinte'), hues), h('label', {}, h('span', {}, 'Intensité'), force),
+      h('p', { class: 'muted' }, 'La clarté se règle toute seule, pour que les textes restent lisibles.'));
+    show();
+  };
+  const drawPalettes = () => {
+    const own = isOwnColor(settings.palette);
+    const mine = own ? chipOf(settings.palette) : settings.ownColor ? chipOf(settings.ownColor) : h('span', { class: 'palette-chip any', 'aria-hidden': 'true' });
+    const pickIt = (palette) => { save({ palette }); applyTheme(); drawPalettes(); };
     palettes.replaceChildren(
       ...PALETTES.map(({ id, name }) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(settings.palette === id),
-        onclick: () => { save({ palette: id }); applyTheme(); drawPalettes(); },
-      }, chip(id), h('span', {}, name))),
-      h('label', { role: 'radio', 'aria-checked': String(isOwn()) },
-        isOwn() ? chip(settings.palette) : h('span', { class: 'palette-chip any', 'aria-hidden': 'true' }), h('span', {}, 'Ma couleur'), own));
+        type: 'button', role: 'radio', 'aria-checked': String(settings.palette === id), onclick: () => pickIt(id),
+      }, chipOf(id), h('span', {}, name))),
+      h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(own),
+        onclick: () => { if (!isOwnColor(settings.palette)) pickIt(settings.ownColor || `lch:${ownColor(settings.palette).join(':')}`); mixer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
+      }, mine, h('span', {}, 'Ma couleur')));
+    drawMixer(mine);
   };
   drawPalettes();
 
@@ -115,7 +148,7 @@ export function renderSettings(root) {
     part('Langue', 'Elle change tous les textes de l’app.', languageList()),
     part('Apparence', null, h('div', { class: 'card stack' },
       segmented('Apparence', [['light', 'Clair'], ['dark', 'Sombre'], ['auto', 'Auto']], settings.theme, (theme) => { save({ theme }); applyTheme(); drawPalettes(); }),
-      h('h3', {}, 'Couleur'), palettes)),
+      h('h3', {}, 'Couleur'), palettes, mixer)),
     LANG !== 'ar' && part('Lecture', 'Ce que tu veux voir à côté du texte arabe.', h('div', { class: 'card stack' },
       h('div', { class: 'stack tight' }, h('span', {}, 'Explications du tajwid'), explainPicker()),
       toggle('Traduction du Coran', null, settings.reader.translation, reader('translation')),

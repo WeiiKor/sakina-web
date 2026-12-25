@@ -256,7 +256,7 @@ export const TR_PATTERNS = [
   [/^Noter l’arrêt à (.+), verset (\d+)$/, 'Kaldığım yer: $1, $2. âyet'],
   [/^Arrêt noté : (.+), verset (\d+)$/, 'Kaydedildi: $1, $2. âyet'],
   [/^Lire jusqu’à (.+), verset (\d+)$/, '$1, $2. âyete kadar oku'],
-  [/^Encore (\d+) versets, pages (\d+) à (\d+)$/, '$1 âyet kaldı, $2-$3. sayfalar'],
+  [/^Encore (\d+) versets?, pages (\d+) à (\d+)$/, '$1 âyet kaldı, $2-$3. sayfalar'],
   [/^Page (\d+)$/, '$1. sayfa'],
   [/^Alerte (.+) enregistrée\.$/, '$1 uyarısı kaydedildi.'],
   [/^Alerte (.+) coupée\.$/, '$1 uyarısı kapatıldı.'],

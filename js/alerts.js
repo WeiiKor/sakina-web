@@ -134,7 +134,7 @@ addEventListener('pointerup', () => {
 const MAX_MB = 25;
 
 export async function importSound(file) {
-  if (!file.type.startsWith('audio/')) throw new Error('Choisis un fichier audio (MP3, M4A, WAV…).');
+  if (!file.type.startsWith('audio/') && !/\.(mp3|m4a|aac|wav|ogg|opus|caf|aiff?)$/i.test(file.name)) throw new Error('Choisis un fichier audio (MP3, M4A, WAV…).');
   if (file.size > MAX_MB * 1e6) throw new Error(`Fichier trop lourd : ${MAX_MB} Mo au maximum.`);
   const id = `file-${Date.now()}`;
   await putItem('audio', id, { type: file.type, data: await file.arrayBuffer() });
