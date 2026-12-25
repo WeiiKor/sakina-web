@@ -56,13 +56,21 @@ function bookmarkButton(surah, ayah) {
   return button;
 }
 
+/** Montre le verset où l'on arrive, puis s'efface. Un signet garde sa propre couleur. */
+function light(verse) {
+  verse.classList.add('lit');
+  setTimeout(() => verse.classList.remove('lit'), 2600);
+}
+
 /** Met à jour les boutons et le contour du verset marqué. */
 function showBookmark(list, surah) {
   for (const button of list.querySelectorAll('.mark-btn')) {
     const on = marked(surah, Number(button.dataset.ayah));
     if (button.childElementCount && button.classList.contains('on') === on) continue;
     button.classList.toggle('on', on);
-    button.closest('.verse').classList.toggle('bookmarked', on);
+    const verse = button.closest('.verse');
+    verse.classList.toggle('bookmarked', on);
+    if (!on) verse.classList.remove('lit');
     button.setAttribute('aria-pressed', String(on));
     button.setAttribute('aria-label', t(on ? 'Retirer le signet' : 'Poser le signet ici'));
     button.replaceChildren(icon(on ? 'bookmarkOn' : 'bookmark'));
@@ -262,7 +270,7 @@ export function renderQuran(root, [surahId, ayah]) {
       await document.fonts?.ready;
       if (!alive) return;
       const target = ayah && article.querySelector(`#v${Number(ayah)}`);
-      if (target) { target.scrollIntoView({ block: 'center' }); target.classList.add('target'); } else scrollTo(0, 0);
+      if (target) { target.scrollIntoView({ block: 'center' }); light(target); } else scrollTo(0, 0);
 
       // Mémorise le verset qui traverse le milieu de l'écran.
       observer = new IntersectionObserver((entries) => {

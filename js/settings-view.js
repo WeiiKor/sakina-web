@@ -47,7 +47,7 @@ export function renderSettings(root) {
       toggle('Phonétique du Coran', 'Prononciation approximative, en lettres latines', settings.reader.phonetic, reader('phonetic')),
       toggle('Phonétique des adhkar', null, settings.adhkarPhonetic, (adhkarPhonetic) => save({ adhkarPhonetic })))),
     part('Horaires', null, placeRow),
-    NATIVE && part('Widgets', null, h('div', { class: 'card stack' },
+    NATIVE && widgetsLinked() !== null && part('Widgets', null, h('div', { class: 'card stack' },
       h('p', {}, 'Appuie longtemps sur l’écran d’accueil, touche « Modifier », puis « Ajouter un widget », et cherche Sakina.'),
       h('p', { class: 'muted' }, widgetsLinked()
         ? 'Tes widgets suivent les réglages et le suivi de l’app.'

@@ -275,10 +275,11 @@ a { color: var(--accent); }
 .mark-btn.on { color: var(--accent); }
 .mark-btn.on .icon { animation: pop 0.32s var(--ease); }
 @keyframes pop { 0% { transform: scale(0.5); } 60% { transform: scale(1.18); } }
-.verse { position: relative; }
-.verse::after { content: ''; position: absolute; inset: 6px -10px; border: 2.5px solid var(--accent); border-radius: 16px; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
-.verse.bookmarked::after { opacity: 1; }
-.verse:is(.target, .playing)::after { inset-inline: 6px; }
+.verse { position: relative; isolation: isolate; }
+.verse::after { content: ''; position: absolute; z-index: -1; inset: 6px -10px; border: 2.5px solid transparent; border-radius: 16px; background: var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity 0.45s var(--ease), border-color 0.45s var(--ease); }
+.verse:is(.lit, .bookmarked)::after { opacity: 1; }
+.verse.bookmarked::after { border-color: var(--accent); }
+.verse.playing::after { inset-inline: 6px; }
 .surah-end { display: flex; align-items: center; gap: 8px; }
 .surah-end .icon { width: 19px; height: 19px; color: var(--accent); }
 .surahs a.marked { box-shadow: inset 0 0 0 2.5px var(--accent); border-radius: 12px; }
@@ -315,7 +316,6 @@ a { color: var(--accent); }
 .surah-title { display: block; font-size: 1.75rem; }
 .basmala { text-align: center; padding-bottom: 6px; }
 .verse { padding: 18px 0 8px; border-bottom: 1px solid var(--line); scroll-margin-top: 80px; }
-.verse.target { background: var(--accent-soft); margin: 0 -18px; padding-inline: 18px; }
 .ayah-end { font-size: 0.72em; color: var(--muted); white-space: nowrap; }
 .tj { color: var(--c); cursor: pointer; }
 .plain .tj { color: inherit; cursor: auto; }
@@ -719,7 +719,6 @@ html[lang=ar] .part-head h2 { letter-spacing: 0; }
   body { padding-inline-start: var(--side); }
   #view { padding: calc(var(--safe-t) + 26px) 28px 40px; }
   .reader-bar { margin: calc(-1 * (var(--safe-t) + 26px)) -28px 0; padding-inline: 22px; }
-  .verse.target { margin: 0 -28px; padding-inline: 28px; }
   #panel { inset-block: 0; inset-inline: auto 0; width: min(420px, 60vw); max-height: none; border-radius: 0; padding-top: var(--safe-t); animation-name: slide; border-inline-start: 1px solid var(--line); }
   .badge { position: static; margin-inline-start: auto; }
   #toast { bottom: 24px; }
@@ -742,7 +741,6 @@ html[lang=ar] .part-head h2 { letter-spacing: 0; }
   .quran-layout.reading .surah-list { display: block; position: sticky; top: calc(var(--safe-t) + 26px); height: calc(100dvh - 60px); overflow-y: auto; align-self: start; }
   .quran-layout.reading .reader-bar { margin-inline: 0; padding-inline: 0; }
   .quran-layout.reading .reader-bar .back { display: none; }
-  .quran-layout.reading .verse.target { margin: 0 -14px; padding-inline: 14px; border-radius: 12px; }
   /* Lecture côte à côte : le tafsir remplace la liste au lieu de couvrir le texte. */
   .panel-open:has(.reading) #scrim { display: none; }
   .panel-open #view.quran-layout.reading { grid-template-columns: minmax(0, 1fr); padding-inline-end: 448px; }

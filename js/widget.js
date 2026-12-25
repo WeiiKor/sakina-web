@@ -52,7 +52,7 @@ function push() {
   const json = JSON.stringify(data);
   if (json === last) return;
   last = json;
-  window.Capacitor.Plugins.Sakina?.setWidget({ json })?.then((r) => { linked = Boolean(r.linked); }).catch(() => { last = ''; });
+  window.Capacitor.Plugins.Sakina?.setWidget({ json })?.then((r) => { if ('linked' in r) linked = Boolean(r.linked); }).catch(() => { last = ''; });
 }
 
 export function startWidgets() {
