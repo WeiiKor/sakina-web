@@ -1,7 +1,7 @@
 import { h, icon, openPanel, closePanel, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { t } from './i18n.js';
-import { NATIVE } from './native.js';
+import { NATIVE, nativeStatus, testNative, TEST_SECONDS } from './native.js';
 import { ANDROID } from './android.js';
 import { DAILY_PRAYERS } from './schedule.js';
 import {
@@ -100,6 +100,22 @@ export function openAlert(prayer, refresh) {
       type: 'button', class: 'btn',
       onclick: () => fire({ prayer, alert: alertFor(prayer.id), kind: 'time', at: Date.now() }, showBanner),
     }, icon('bell'), 'Essayer l’alerte maintenant'));
+  const status = NATIVE && !ANDROID && h('p', { class: 'muted note' });
+  const showStatus = async () => {
+    const { allowed, count } = await nativeStatus();
+    status.className = allowed ? 'muted note' : 'warning';
+    status.replaceChildren(t(allowed ? `Rappels en attente dans l’iPhone : ${count}` : 'Les notifications de Sakina sont coupées. Rallume-les dans Réglages de l’iPhone, Notifications, Sakina.'));
+  };
+  if (status) showStatus().catch(() => {});
+  if (NATIVE) options.append(...[
+    h('button', {
+      type: 'button', class: 'btn',
+      onclick: async () => {
+        stopSound();
+        try { await testNative(prayer, alertFor(prayer.id)); toast(`Verrouille le téléphone : l’alerte sonne dans ${TEST_SECONDS} secondes.`); } catch { toast('Essai impossible.'); }
+        if (status) showStatus().catch(() => {});
+      },
+    }, icon('bellOn'), 'Essayer téléphone verrouillé'), status].filter(Boolean));
 
   const details = h('div', { class: 'stack', hidden: !alert.on },
     h('section', { class: 'stack' }, h('h3', {}, 'Son'),
@@ -144,7 +160,7 @@ export function openAlert(prayer, refresh) {
     ANDROID
       ? h('p', { class: 'muted note' }, 'Tu es prévenu même app fermée, avec l’adhan en entier. Touche « Arrêter » dans la notification pour le couper. En mode silencieux, le téléphone reste muet.')
     : NATIVE
-      ? h('p', { class: 'muted note' }, 'Tu reçois la notification même app fermée. L’adhan y dure 29 secondes au plus, limite fixée par Apple : touche-la aussitôt pour l’entendre en entier. En mode silencieux, l’iPhone reste muet.')
+      ? h('p', { class: 'muted note' }, 'Tu reçois la notification même app fermée. L’adhan y dure 29 secondes au plus, limite fixée par Apple : touche-la aussitôt pour l’entendre en entier. En mode silencieux, Ne pas déranger ou Sommeil, l’iPhone reste muet.')
       : h('p', { class: 'warning' }, 'Dans cette version web, l’alerte ne se déclenche que si l’app est ouverte à l’écran.'),
     details, options, foot);
 }

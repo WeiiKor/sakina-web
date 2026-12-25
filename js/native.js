@@ -120,7 +120,7 @@ async function soundFile(id, sources) {
   if (id === 'chime') data = await (await fetch(sources.chime())).arrayBuffer();
   else if (sources.adhans[id]) {
     // Passe par iOS et non par la page web, qui n'a pas le droit de lire ce fichier.
-    const res = await plugin('CapacitorHttp').request({ method: 'GET', url: sources.adhans[id], responseType: 'arraybuffer' });
+    const res = await plugin('CapacitorHttp').request({ method: 'GET', url: sources.adhans[id], responseType: 'arraybuffer', connectTimeout: 15000, readTimeout: 60000 });
     if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
     data = fromBase64(res.data);
   } else data = (await getItem('audio', id)).data;
@@ -137,40 +137,80 @@ let again = false;
 let lastPlan = '';
 let retryAt = 0; // un son a manqué : on retentera, mais pas à chaque enregistrement
 
+const TEST_ID = 999;
+/** Un numéro stable par rappel : le reprogrammer le remplace, sans moment où il n'existe plus. */
+const withIds = (plan) => {
+  const used = new Set();
+  return plan.map((x) => {
+    let id = Math.floor(x.at / 60e3) * 10;
+    while (used.has(id)) id++;
+    used.add(id);
+    return { ...x, id };
+  });
+};
+
+// Son pas encore prêt : le carillon. Son introuvable : iOS joue le sien, jamais une notification muette.
+const soundName = (sound) => (sound === 'none' ? {} : { sound: `${readySounds().includes(sound) ? sound : 'chime'}.wav` });
+
+/** Donne le programme à iOS, puis vérifie qu'il l'a bien gardé. */
+async function give(plan) {
+  const notifications = plugin('LocalNotifications');
+  const wanted = withIds(plan);
+  const ids = new Set(wanted.map((x) => x.id));
+  const waiting = async () => (await notifications.getPending()).notifications.map(({ id }) => id).filter((id) => id !== TEST_ID);
+  const stale = (await waiting()).filter((id) => !ids.has(id));
+  if (stale.length) await notifications.cancel({ notifications: stale.map((id) => ({ id })) });
+  if (!wanted.length) return;
+  await notifications.schedule({
+    notifications: wanted.map((x) => ({ id: x.id, title: x.title, body: x.body, extra: { link: x.link }, schedule: { at: new Date(x.at), allowWhileIdle: true }, ...soundName(x.sound) })),
+  });
+  const kept = new Set(await waiting());
+  if (wanted.some((x) => x.at > Date.now() + 5000 && !kept.has(x.id))) throw new Error('Rappels non gardés par iOS');
+}
+
 /** Remplace les notifications en attente si le programme a changé. */
 export async function syncNotifications(alertFor, sources) {
   if (!NATIVE) return;
   if (running) { again = true; return; }
   running = true;
   try {
-    const notifications = plugin('LocalNotifications');
-    if ((await notifications.checkPermissions()).display !== 'granted') return;
+    if ((await plugin('LocalNotifications').checkPermissions()).display !== 'granted') return;
     const plan = planNotifications(alertFor);
     const signature = JSON.stringify(plan);
     if (signature === lastPlan && (!retryAt || Date.now() < retryAt)) return;
 
-    const files = {};
+    // D'abord les rappels, tout de suite : préparer un adhan est long, et iOS fige l'app dès qu'on la quitte.
+    await give(plan);
+    const missing = [...new Set(['chime', ...plan.map((x) => x.sound)])].filter((id) => id !== 'none' && !readySounds().includes(id));
     let complete = true;
-    for (const id of new Set(['chime', ...plan.map((x) => x.sound)])) {
-      if (id === 'none') continue;
-      try { files[id] = await soundFile(id, sources); } catch { complete = false; } // hors ligne : carillon en attendant
+    let prepared = false;
+    for (const id of missing) {
+      try { await soundFile(id, sources); prepared = true; } catch { complete = false; } // hors ligne : carillon en attendant
     }
-    const pending = (await notifications.getPending()).notifications.map(({ id }) => ({ id }));
-    if (pending.length) await notifications.cancel({ notifications: pending });
-    if (plan.length) {
-      await notifications.schedule({
-        notifications: plan.map((x, i) => ({
-          id: i + 1, title: x.title, body: x.body, extra: { link: x.link }, schedule: { at: new Date(x.at), allowWhileIdle: true },
-          ...(x.sound === 'none' ? {} : { sound: files[x.sound] || files.chime }),
-        })),
-      });
-    }
+    if (prepared) await give(planNotifications(alertFor)); // les mêmes, avec leur adhan
     lastPlan = signature;
     retryAt = complete ? 0 : Date.now() + 10 * 60e3;
   } finally {
     running = false;
-    if (again) { again = false; syncNotifications(alertFor, sources); }
+    if (again) { again = false; syncNotifications(alertFor, sources).catch(() => {}); }
   }
+}
+
+/** Ce qu'iOS a vraiment en attente : { allowed, count }. */
+export async function nativeStatus() {
+  const notifications = plugin('LocalNotifications');
+  const allowed = (await notifications.checkPermissions()).display === 'granted';
+  const { notifications: list } = await notifications.getPending();
+  return { allowed, count: list.filter(({ id }) => id !== TEST_ID).length };
+}
+
+export const TEST_SECONDS = 15;
+/** Une vraie notification de prière, dans quelques secondes, à entendre app fermée. */
+export async function testNative({ id, fr }, { sound }) {
+  if (ANDROID) { ANDROID.tryLater(id, TEST_SECONDS); return; }
+  await plugin('LocalNotifications').schedule({ notifications: [{
+    id: TEST_ID, title: t(`C’est l’heure de ${fr}`), body: settings.place?.name || 'Sakina', extra: { link: '#/prieres' },
+    schedule: { at: new Date(Date.now() + TEST_SECONDS * 1000), allowWhileIdle: true }, ...soundName(sound) }] });
 }
 
 /** À appeler une fois au démarrage. */
@@ -184,8 +224,9 @@ export function startNative(alertFor, sources) {
   plugin('LocalNotifications').addListener('localNotificationActionPerformed', (e) => open(e.notification?.extra?.link));
   const sync = () => syncNotifications(alertFor, sources).catch(() => {});
   let timer;
-  onSave(() => { clearTimeout(timer); timer = setTimeout(sync, 1500); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  onSave(() => { clearTimeout(timer); timer = setTimeout(sync, 300); });
+  // En partant aussi : un réglage changé juste avant de verrouiller doit compter.
+  document.addEventListener('visibilitychange', () => { clearTimeout(timer); sync(); });
   sync();
 }
 

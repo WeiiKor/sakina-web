@@ -157,7 +157,7 @@ export const TR_EN_AR = [
   ['C’est noté. Une nouvelle année lunaire commence.', 'Kaydedildi. Yeni bir kamerî yıl başlıyor.', 'Noted. A new lunar year begins.', 'تم التسجيل. تبدأ سنة قمرية جديدة.'], ['Choisis une date passée ou celle d’aujourd’hui.', 'Geçmiş bir tarih veya bugünü seç.', 'Choose today or a past date.', 'اختر تاريخًا ماضيًا أو تاريخ اليوم.'], ['C’est aujourd’hui', 'Bugün', 'Today', 'اليوم'],
 
   // Version native
-  ['Tu reçois la notification même app fermée. L’adhan y dure 29 secondes au plus, limite fixée par Apple : touche-la aussitôt pour l’entendre en entier. En mode silencieux, l’iPhone reste muet.', 'Bildirim uygulama kapalıyken de gelir. Ezan bildirimde en fazla 29 saniye sürer, bu Apple’ın sınırıdır: tamamını dinlemek için hemen dokun. Sessiz modda iPhone ses çıkarmaz.', 'You get the notification even when the app is closed. The adhan lasts 29 seconds at most, a limit set by Apple: tap it right away to hear it in full. In silent mode, the iPhone stays silent.', 'يصلك الإشعار حتى والتطبيق مغلق. لا يتجاوز الأذان فيه ٢٩ ثانية وهو حد تفرضه Apple: المسه فورًا لسماعه كاملًا. في الوضع الصامت يبقى الآيفون صامتًا.'],
+  ['Tu reçois la notification même app fermée. L’adhan y dure 29 secondes au plus, limite fixée par Apple : touche-la aussitôt pour l’entendre en entier. En mode silencieux, Ne pas déranger ou Sommeil, l’iPhone reste muet.', 'Bildirim uygulama kapalıyken de gelir. Ezan bildirimde en fazla 29 saniye sürer, bu Apple’ın sınırıdır: tamamını dinlemek için hemen dokun. Sessiz, Rahatsız Etme veya Uyku modunda iPhone ses çıkarmaz.', 'You get the notification even when the app is closed. The adhan lasts 29 seconds at most, a limit set by Apple: tap it right away to hear it in full. In silent mode, Do Not Disturb or Sleep, the iPhone stays silent.', 'يصلك الإشعار حتى والتطبيق مغلق. لا يتجاوز الأذان فيه ٢٩ ثانية وهو حد تفرضه Apple: المسه فورًا لسماعه كاملًا. في الوضع الصامت أو عدم الإزعاج أو النوم يبقى الآيفون صامتًا.'],
   ['Tu reçois la notification même app fermée. Touche-la pour ouvrir la bonne page.', 'Bildirim uygulama kapalıyken de gelir. Doğru sayfayı açmak için dokun.', 'You get the notification even when the app is closed. Tap it to open the right page.', 'يصلك الإشعار حتى والتطبيق مغلق. المسه لفتح الصفحة المناسبة.'],
   ['Ouvre Sakina pour garder tes rappels', 'Hatırlatmaların sürmesi için Sakina’yı aç', 'Open Sakina to keep your reminders', 'افتح Sakina لتستمر تذكيراتك'], ['L’iPhone limite le nombre de rappels programmés à l’avance.', 'iPhone önceden kurulan hatırlatma sayısını sınırlar.', 'The iPhone limits how many reminders can be scheduled ahead.', 'يحد الآيفون من عدد التذكيرات المجدولة مسبقًا.'],
 
@@ -255,6 +255,9 @@ export const TR_EN_AR = [
   ['Fin de l’objectif du jour', 'Günün hedefinin sonu', 'End of today’s goal', 'نهاية ورد اليوم'],
   ['Valider', 'Onayla', 'Confirm', 'تأكيد'],
   ['Options', 'Seçenekler', 'Options', 'خيارات'],
+  ['Essayer téléphone verrouillé', 'Telefon kilitliyken dene', 'Try with the phone locked', 'جرّب والهاتف مقفل'],
+  ['Essai impossible.', 'Deneme yapılamadı.', 'The test could not start.', 'تعذّرت التجربة.'],
+  ['Les notifications de Sakina sont coupées. Rallume-les dans Réglages de l’iPhone, Notifications, Sakina.', 'Sakina bildirimleri kapalı. iPhone Ayarlar, Bildirimler, Sakina bölümünden aç.', 'Sakina notifications are off. Turn them on in iPhone Settings, Notifications, Sakina.', 'إشعارات سكينة متوقفة. فعّلها من إعدادات الآيفون، الإشعارات، Sakina.'],
   ['Essayer l’alerte maintenant', 'Uyarıyı şimdi dene', 'Try the alert now', 'جرّب التنبيه الآن'],
   ['Clair', 'Açık', 'Light', 'فاتح'],
   ['Sombre', 'Koyu', 'Dark', 'داكن'],
@@ -319,6 +322,8 @@ export const PATTERNS = [
   [/^Lire jusqu’à (.+), verset (\d+)$/, null, `Read up to ${S(1)}, verse ${S(2)}`, `اقرأ حتى ${S(1)}، الآية ${S(2)}`],
   [/^Encore (\d+) versets, pages (\d+) à (\d+)$/, null, `${S(1)} verses to go, pages ${S(2)} to ${S(3)}`, `بقي ${S(1)} آية، الصفحات ${S(2)} إلى ${S(3)}`],
   [/^Page (\d+)$/, null, `Page ${S(1)}`, `الصفحة ${S(1)}`],
+  [/^Verrouille le téléphone : l’alerte sonne dans (\d+) secondes\.$/, `Telefonu kilitle: uyarı ${S(1)} saniye sonra çalacak.`, `Lock the phone: the alert will sound in ${S(1)} seconds.`, `اقفل الهاتف: سيصدر التنبيه بعد ${S(1)} ثانية.`],
+  [/^Rappels en attente dans l’iPhone : (\d+)$/, `iPhone’da bekleyen hatırlatmalar: ${S(1)}`, `Reminders waiting in the iPhone: ${S(1)}`, `التذكيرات المنتظرة في الآيفون: ${S(1)}`],
   [/^Alerte (.+) enregistrée\.$/, null, `${S(1)} alert saved.`, `حُفظ تنبيه ${S(1)}.`],
   [/^Alerte (.+) coupée\.$/, null, `${S(1)} alert turned off.`, `أُوقف تنبيه ${S(1)}.`],
   [/^Mes signets \((\d+)\)$/, `Ayraçlarım (${S(1)})`, `My bookmarks (${S(1)})`, `علاماتي (${S(1)})`],

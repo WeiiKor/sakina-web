@@ -1,6 +1,6 @@
 // Coquille de l'app : réseau d'abord (mises à jour immédiates), cache en secours hors ligne.
 // Les sourates et les tafsirs ne passent pas ici : ils sont rangés dans IndexedDB (js/store.js).
-const CACHE = 'sakina-v26';
+const CACHE = 'sakina-v27';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/surahs.json', 'data/adhkar.json', 'data/pages.json',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/prayer-times.js', 'js/prayer-view.js',
