@@ -126,8 +126,16 @@ const toBase64 = (buffer) => new Promise((resolve, reject) => {
 const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
 
 const READY = 'sakina.native-sounds-2'; // 2 : sans blanc au début, plus fort
-const fileName = (id) => `${id}-2.wav`;
-const readySounds = () => { try { return JSON.parse(localStorage.getItem(READY)) || []; } catch { return []; } };
+
+// Sons livrés dans l'app par tools/inject-web.pl. iOS peut chiffrer Library/Sounds quand le téléphone est verrouillé :
+// la notification s'affiche alors sans son. Les fichiers de l'app, eux, restent toujours lisibles.
+let bundled = [];
+let looking;
+const findBundled = () => (looking ??= fetch('sons.json').then((r) => (r.ok ? r.json() : [])).then((list) => { bundled = list; }).catch(() => {}));
+const storedName = (id) => `${id}-2.wav`;
+const fileName = (id) => (bundled.includes(id) ? `sakina-${id}.wav` : storedName(id));
+const storedSounds = () => { try { return JSON.parse(localStorage.getItem(READY)) || []; } catch { return []; } };
+const readySounds = () => [...bundled, ...storedSounds()];
 
 /** Rend le nom du fichier son à donner à iOS, en le préparant la première fois. */
 async function soundFile(id, sources) {
@@ -143,7 +151,7 @@ async function soundFile(id, sources) {
   } else data = (await getItem('audio', id)).data;
   const wav = await shorten(data);
   await plugin('Filesystem').writeFile({ path: `Sounds/${name}`, directory: 'LIBRARY', data: await toBase64(wav), recursive: true });
-  localStorage.setItem(READY, JSON.stringify([...new Set([...readySounds(), id])]));
+  localStorage.setItem(READY, JSON.stringify([...new Set([...storedSounds(), id])]));
   return name;
 }
 
@@ -192,6 +200,7 @@ export async function syncNotifications(alertFor, sources) {
   running = true;
   try {
     if ((await plugin('LocalNotifications').checkPermissions()).display !== 'granted') return;
+    await findBundled();
     const plan = planNotifications(alertFor);
     const signature = JSON.stringify(plan);
     if (signature === lastPlan && (!retryAt || Date.now() < retryAt)) return;
@@ -225,6 +234,7 @@ export const TEST_SECONDS = 15;
 /** Une vraie notification de prière, dans quelques secondes, à entendre app fermée. */
 export async function testNative({ id, fr }, { sound }, sources) {
   if (ANDROID) { ANDROID.tryLater(id, TEST_SECONDS); return; }
+  await findBundled();
   if (sound !== 'none') await soundFile(sound, sources).catch(() => {}); // l'essai doit faire entendre le vrai adhan
   await plugin('LocalNotifications').schedule({ notifications: [{
     id: TEST_ID, title: t(`C’est l’heure de ${fr}`), body: settings.place?.name || 'Sakina', extra: { link: '#/prieres' },
@@ -265,6 +275,6 @@ export async function nativePosition(maximumAge) {
 export function forgetSound(id) {
   if (!NATIVE) return;
   if (ANDROID) { ANDROID.forgetSound(id); return; }
-  localStorage.setItem(READY, JSON.stringify(readySounds().filter((x) => x !== id)));
-  plugin('Filesystem').deleteFile({ path: `Sounds/${fileName(id)}`, directory: 'LIBRARY' }).catch(() => {});
+  localStorage.setItem(READY, JSON.stringify(storedSounds().filter((x) => x !== id)));
+  plugin('Filesystem').deleteFile({ path: `Sounds/${storedName(id)}`, directory: 'LIBRARY' }).catch(() => {});
 }
