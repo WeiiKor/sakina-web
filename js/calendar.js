@@ -1,34 +1,49 @@
 // Calendrier hégirien (Umm al-Qura), qibla et zakat : calculs purs.
 
+import { EVENTS } from './events.js';
+
 const DAY = 864e5;
 const hijriFormat = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric' });
 
 /** ms (midi UTC du jour civil) → { y, m, d } hégirien. */
+const known = new Map();
 export function hijri(ms) {
+  if (known.has(ms)) return known.get(ms);
   const p = Object.fromEntries(hijriFormat.formatToParts(ms).map((x) => [x.type, parseInt(x.value, 10)]));
-  return { y: p.year, m: p.month, d: p.day };
+  const day = { y: p.year, m: p.month, d: p.day };
+  known.set(ms, day);
+  return day;
 }
 
-// fast : jeûne recommandé ce jour-là.
-const EVENTS = {
-  '1/1': { name: 'Nouvel an hégirien' },
-  '1/9': { name: 'Tassou‘a', fast: true },
-  '1/10': { name: 'Achoura', fast: true },
-  '3/12': { name: 'Naissance du Prophète ﷺ (date traditionnelle)' },
-  '7/27': { name: 'Isra et Mi‘raj (date traditionnelle)' },
-  '8/15': { name: 'Mi-Cha‘ban' },
-  '9/1': { name: 'Début du Ramadan' },
-  '9/27': { name: '27e nuit du Ramadan (la veille au soir)' },
-  '10/1': { name: 'Aïd al-Fitr', feast: true },
-  '12/9': { name: 'Jour de Arafat', fast: true },
-  '12/10': { name: 'Aïd al-Adha', feast: true },
-};
-export const eventOn = ({ m, d }) => EVENTS[`${m}/${d}`] || null;
+const inside = (e, { m, d }) => !e.weekly && (e.monthly || e.m === m) && d >= e.d && d < e.d + (e.days || 1);
+const noFast = ({ m, d }) => (m === 10 && d === 1) || (m === 12 && d >= 10 && d <= 13);
 
-/** Jeûne recommandé : jours blancs (13, 14, 15), Achoura, Arafat. Jamais pendant les fêtes ni les jours de tachriq. */
-export function fastingDay({ m, d }) {
-  if (m === 9 || (m === 12 && d >= 10 && d <= 13)) return false;
-  return Boolean(eventOn({ m, d })?.fast) || (d >= 13 && d <= 15);
+/** Tout ce qui tombe ce jour-là. Les jeûnes disparaissent pendant les fêtes et, hors Ramadan, pendant le Ramadan. */
+export function eventsOn(ms) {
+  const x = hijri(ms);
+  const weekday = new Date(ms).getUTCDay();
+  return EVENTS.filter((e) => {
+    if (!(e.weekly ? e.weekly.includes(weekday) : inside(e, x))) return false;
+    return e.kind !== 'fast' || e.duty || (x.m !== 9 && !noFast(x));
+  });
+}
+
+/** Une famille d'événements, du plus proche au plus lointain : [{ event, ms, end, now }] */
+export function upcoming(ms, kind) {
+  const out = [];
+  for (const event of EVENTS) {
+    if (event.kind !== kind || event.weekly) continue;
+    for (let t = ms; t < ms + 400 * DAY; t += DAY) {
+      if (!eventsOn(t).includes(event)) continue;
+      let start = t;
+      while (t === ms && eventsOn(start - DAY).includes(event)) start -= DAY;
+      let end = t;
+      while (eventsOn(end + DAY).includes(event)) end += DAY;
+      out.push({ event, ms: start, end, now: t === ms });
+      break;
+    }
+  }
+  return out.sort((a, b) => Number(b.now) - Number(a.now) || a.ms - b.ms);
 }
 
 /** Mois hégirien décalé de `offset` par rapport à celui de `ms` : [{ ms, h }, …] */
@@ -43,20 +58,11 @@ export function hijriMonth(ms, offset = 0) {
   return days;
 }
 
-export function upcomingEvents(ms, count = 6) {
-  const out = [];
-  for (let t = ms; out.length < count && t < ms + 400 * DAY; t += DAY) {
-    const event = eventOn(hijri(t));
-    if (event) out.push({ ms: t, ...event });
-  }
-  return out;
-}
-
-/** Ramadan en cours, sinon le prochain. */
-export function ramadan(ms) {
+/** Ramadan en cours, sinon le prochain ; `years` décale d'autant d'années (-1 : le précédent). */
+export function ramadan(ms, years = 0) {
   for (let offset = 0; offset < 13; offset++) {
     const days = hijriMonth(ms, offset);
-    if (days[0].h.m === 9) return days;
+    if (days[0].h.m === 9) return years ? hijriMonth(days[0].ms, years * 12) : days;
   }
   return [];
 }

@@ -15,6 +15,9 @@ const FRENCH = {
   'AttributionControl.ToggleAttribution': 'Sources de la carte',
   'Popup.Close': 'Fermer',
   'Map.Title': 'Carte',
+  'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour bouger la carte',
+  'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + molette pour zoomer',
+  'CooperativeGesturesHandler.MacHelpText': '⌘ + molette pour zoomer',
 };
 
 const element = (tag, attrs) => new Promise((resolve, reject) => {
@@ -39,22 +42,45 @@ function circle({ lat, lon }, km) {
   return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }
 
+/** Zone qui contient tout le cercle. */
+function around(gl, origin, km) {
+  const bounds = new gl.LngLatBounds([origin.lon, origin.lat], [origin.lon, origin.lat]);
+  circle(origin, km).geometry.coordinates[0].forEach((p) => bounds.extend(p));
+  return bounds;
+}
+const VIEW = { padding: { top: 26, bottom: 26, left: 26, right: 26 } };
+
 /** Crée la carte dans `box`. describe(mosquée) rend le contenu de la bulle. */
-export async function createMap(box, origin, describe) {
+export async function createMap(box, origin, describe, radius) {
   const gl = await loadLibrary();
   if (!box.isConnected) return null;
 
   const map = new gl.Map({
     container: box,
     style: STYLE,
-    center: [origin.lon, origin.lat],
-    zoom: 12,
+    bounds: around(gl, origin, radius),
+    fitBoundsOptions: VIEW,
+    // Un doigt fait défiler la page, deux doigts bougent la carte. En plein écran, un doigt suffit.
+    cooperativeGestures: true,
     locale: Object.fromEntries(Object.entries(FRENCH).map(([k, v]) => [k, t(v)])),
     attributionControl: { compact: true },
     pitchWithRotate: false,
   });
   map.addControl(new gl.NavigationControl({ visualizePitch: false }), 'top-right');
-  const ready = new Promise((resolve) => { map.once('load', resolve); });
+  const ready = new Promise((resolve) => { map.once('style.load', resolve); });
+
+  const full = h('button', { type: 'button', class: 'map-full', 'aria-label': 'Agrandir la carte', onclick: () => expand(!box.parentElement.classList.contains('expanded')) }, icon('expand'));
+  function expand(on) {
+    const frame = box.parentElement;
+    if (!frame) return;
+    frame.classList.toggle('expanded', on);
+    document.body.classList.toggle('map-open', on);
+    full.replaceChildren(icon(on ? 'close' : 'expand'));
+    full.setAttribute('aria-label', t(on ? 'Réduire la carte' : 'Agrandir la carte'));
+    if (on) map.cooperativeGestures.disable(); else map.cooperativeGestures.enable();
+    map.resize();
+  }
+  box.append(full);
   ready.then(() => {
     map.addSource('qibla', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pathToKaaba(origin, 400) } } });
     map.addLayer({ id: 'qibla', type: 'line', source: 'qibla', paint: { 'line-color': '#c98a2b', 'line-width': 4, 'line-opacity': 0.85 } });
@@ -65,7 +91,7 @@ export async function createMap(box, origin, describe) {
 
   let markers = [];
   let popup = null;
-  let shown = [];
+  let radiusTurn = 0;
 
   const open = (m) => {
     popup?.remove();
@@ -74,10 +100,22 @@ export async function createMap(box, origin, describe) {
   };
 
   return {
-    async update(list, km, isMine) {
+    /** Cercle et cadrage : immédiats, sans attendre la liste. */
+    async setRadius(km, smooth = true) {
+      const mine = ++radiusTurn;
+      popup?.remove();
+      map.fitBounds(around(gl, origin, km), { ...VIEW, duration: smooth ? 650 : 0 });
+      await ready;
+      if (mine !== radiusTurn) return;
+      const data = circle(origin, km);
+      if (map.getSource('radius')) { map.getSource('radius').setData(data); return; }
+      map.addSource('radius', { type: 'geojson', data });
+      map.addLayer({ id: 'radius-fill', type: 'fill', source: 'radius', paint: { 'fill-color': BROWN, 'fill-opacity': 0.05 } });
+      map.addLayer({ id: 'radius-line', type: 'line', source: 'radius', paint: { 'line-color': BROWN, 'line-width': 2, 'line-dasharray': [2, 2] } });
+    },
+    update(list, isMine) {
       popup?.remove();
       markers.forEach((x) => x.remove());
-      shown = list;
       // Du plus loin au plus proche : les plus proches passent au-dessus.
       markers = [...list].reverse().map((m) => {
         const pin = h('button', {
@@ -86,25 +124,12 @@ export async function createMap(box, origin, describe) {
         }, icon('mosque'));
         return new gl.Marker({ element: pin, anchor: 'bottom' }).setLngLat([m.lon, m.lat]).addTo(map);
       });
-
-      const bounds = new gl.LngLatBounds([origin.lon, origin.lat], [origin.lon, origin.lat]);
-      if (list.length) list.forEach((m) => bounds.extend([m.lon, m.lat]));
-      else circle(origin, km).geometry.coordinates[0].forEach((p) => bounds.extend(p));
-      map.fitBounds(bounds, { padding: { top: 70, bottom: 40, left: 45, right: 55 }, maxZoom: 15, duration: 600 });
-
-      await ready;
-      if (shown !== list) return;
-      const data = circle(origin, km);
-      if (map.getSource('radius')) { map.getSource('radius').setData(data); return; }
-      map.addSource('radius', { type: 'geojson', data });
-      map.addLayer({ id: 'radius-fill', type: 'fill', source: 'radius', paint: { 'fill-color': BROWN, 'fill-opacity': 0.05 } });
-      map.addLayer({ id: 'radius-line', type: 'line', source: 'radius', paint: { 'line-color': BROWN, 'line-width': 2, 'line-dasharray': [2, 2] } });
     },
     focus(m) {
       map.flyTo({ center: [m.lon, m.lat], zoom: Math.max(map.getZoom(), 15), duration: 900 });
       open(m);
     },
     closePopup: () => popup?.remove(),
-    destroy: () => map.remove(),
+    destroy: () => { document.body.classList.remove('map-open'); box.parentElement?.classList.remove('expanded'); map.remove(); },
   };
 }

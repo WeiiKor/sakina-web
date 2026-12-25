@@ -1,6 +1,6 @@
 // Pages rattachées aux Prières (qibla, calendrier, Ramadan, suivi, zakat) et aux Adhkar (tasbih).
 
-import { h, svg, icon, segmented, toast } from './ui.js';
+import { h, svg, icon, segmented, toast, openPanel, subHead, part } from './ui.js';
 import { settings, save } from './store.js';
 import { LANG, LOCALE, t } from './i18n.js';
 import { DAILY_PRAYERS, timesFor, mainTime, aroundNow } from './schedule.js';
@@ -8,10 +8,12 @@ import { clock } from './prayer-times.js';
 import { locate, withCity, distanceKm } from './mosques.js';
 import { hawlSection } from './hawl.js';
 import { CURRENCIES, KARATS, metalPrices } from './metals.js';
-import { hijri, eventOn, fastingDay, hijriMonth, upcomingEvents, ramadan, qibla, KAABA, zakat } from './calendar.js';
+import { eventsOn, hijriMonth, upcoming, ramadan, qibla, KAABA, zakat } from './calendar.js';
+import { KINDS, EVENTS } from './events.js';
+import { L, proofList } from './salat-view.js';
+import { startCompass, openCalibration } from './compass.js';
 
-const head = (title, back = '#/prieres') => h('header', { class: 'page-head sub' },
-  h('a', { class: 'icon-btn', href: back, 'aria-label': 'Retour' }, icon('back')), h('h1', {}, title));
+const head = (title, back = '#/prieres') => subHead(title, back);
 
 const noon = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12); };
 const date = (ms, options) => new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', ...options }).format(ms);
@@ -23,37 +25,43 @@ const needPlace = () => h('p', { class: 'state' }, 'Choisis d’abord ta ville d
 
 function qiblaPage(root) {
   let place = settings.place;
-  let turn = 0;
-  let aligned = false;
-  let events = null;
+  let compass = null;
+  let state = '';
+  let closed = false;
   const dial = svg('g', {});
   const status = h('p', { class: 'qibla-status', role: 'status' });
+  const quality = h('p', { class: 'muted note', role: 'status' });
+  const start = h('button', { type: 'button', class: 'btn primary', onclick: () => enable(true) }, icon('compass'), 'Activer la boussole');
 
-  const onOrientation = (e) => {
-    const heading = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
-    if (heading == null) return;
-    const target = -heading;
-    turn += ((target - turn) % 360 + 540) % 360 - 180; // toujours par le côté le plus court
-    dial.style.transform = `rotate(${turn}deg)`;
-    const gap = ((qibla(place) - heading) % 360 + 540) % 360 - 180;
-    const now = Math.abs(gap) < 4;
-    if (now && !aligned) navigator.vibrate?.(80);
-    aligned = now;
-    root.querySelector('.compass')?.classList.toggle('aligned', now);
-    status.textContent = t(now ? 'Tu es face à la qibla.' : gap > 0 ? 'Tourne vers la droite.' : 'Tourne vers la gauche.');
+  const say = (next, text) => { if (state !== next) { state = next; status.textContent = t(text); } };
+  const wrap = (a) => ((a % 360) + 540) % 360 - 180;
+
+  /** Appelé à chaque image, avec un cap déjà lissé. */
+  const turn = (heading) => {
+    dial.setAttribute('transform', `rotate(${(-heading).toFixed(2)})`);
+    const gap = wrap(qibla(place) - heading);
+    // Deux seuils, pour que le message ne clignote pas à la limite.
+    const aligned = Math.abs(gap) < (state === 'ok' ? 7 : 3.5);
+    if (aligned && state !== 'ok') navigator.vibrate?.(80);
+    root.querySelector('.compass')?.classList.toggle('aligned', aligned);
+    if (aligned) say('ok', 'Tu es face à la qibla.');
+    else if (Math.abs(gap) < 170 || !state) say(gap > 0 ? 'right' : 'left', gap > 0 ? 'Tourne vers la droite.' : 'Tourne vers la gauche.');
+  };
+  const level = (accuracy) => {
+    quality.textContent = t(accuracy == null ? '' : accuracy < 0 || accuracy > 30 ? 'Précision faible : recalibre la boussole.' : accuracy > 15 ? 'Précision moyenne.' : 'Bonne précision.');
+    quality.classList.toggle('doubtful', accuracy != null && (accuracy < 0 || accuracy > 30));
   };
 
-  const enable = async () => {
-    try {
-      if (typeof DeviceOrientationEvent?.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') {
-        toast('Accès à la boussole refusé.');
-        return;
-      }
-    } catch { toast('Accès à la boussole refusé.'); return; }
-    events = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
-    addEventListener(events, onOrientation);
-    setTimeout(() => { if (!status.textContent) status.textContent = t('Pas de boussole sur cet appareil. Sers-toi de l’angle indiqué.'); }, 1500);
-  };
+  async function enable(asked) {
+    if (compass) return;
+    const made = await startCompass({ onturn: turn, onaccuracy: level, asked });
+    if (closed) { made.stop?.(); return; }
+    if (made.error) { if (asked) toast(made.error); return; }
+    if (made.waiting) return; // Safari attend un toucher
+    compass = made;
+    start.hidden = true;
+    setTimeout(() => { if (!closed && !state) { say('none', 'Pas de boussole sur cet appareil. Sers-toi de l’angle indiqué.'); quality.textContent = ''; } }, 2500);
+  }
 
   const draw = () => {
     if (!place) { root.replaceChildren(head('Qibla'), needPlace()); return; }
@@ -67,49 +75,97 @@ function qiblaPage(root) {
         svg('path', { d: 'M0 -96 L11 0 L0 -12 L-11 0 Z' }), svg('rect', { x: -11, y: -150, width: 22, height: 22, rx: 3 })));
     root.replaceChildren(head('Qibla'), h('div', { class: 'narrow stack center' },
       svg('svg', { viewBox: '-160 -160 320 320', class: 'compass', role: 'img', 'aria-label': t('Direction de la qibla') }, svg('path', { d: 'M0 -158 l7 -1 l-7 12 l-7 -12z', class: 'top-mark' }), dial),
-      status,
+      status, start, quality,
       h('p', { class: 'big num' }, `${Math.round(angle)}°`),
       h('p', { class: 'muted' }, 'depuis le nord, dans le sens des aiguilles d’une montre'),
       h('p', { class: 'muted' }, `${Math.round(distanceKm(place, KAABA)).toLocaleString(LOCALE)} km de La Mecque, depuis ${place.name}`),
       h('div', { class: 'row wrap' },
-        h('button', { type: 'button', class: 'btn primary', onclick: enable }, 'Activer la boussole'),
-        h('button', { type: 'button', class: 'btn', onclick: async () => { try { place = await withCity(await locate(30000)); draw(); } catch (e) { toast(e.message); } } }, icon('pin'), 'Ma position')),
-      h('p', { class: 'muted note' }, 'Pose le téléphone à plat, loin du métal et des aimants. En cas de doute, fais un « 8 » avec l’appareil pour recalibrer la boussole.')));
+        h('button', { type: 'button', class: 'btn', onclick: () => openCalibration() }, icon('repeat'), 'Recalibrer'),
+        h('button', { type: 'button', class: 'btn', onclick: async () => { try { const found = await withCity(await locate(30000)); if (!closed) { place = found; draw(); } } catch (e) { toast(e.message); } } }, icon('pin'), 'Actualiser ma position')),
+      h('p', { class: 'muted note' }, 'Tiens le téléphone à plat, loin du métal, des aimants et d’une coque aimantée.')));
   };
   draw();
-  return () => { if (events) removeEventListener(events, onOrientation); };
+  if (place) enable(false);
+  return () => { closed = true; compass?.stop(); };
 }
 
 /* ---------- Calendrier hégirien ---------- */
+
+const span = (ms, end) => (end > ms
+  ? `${date(ms, { day: 'numeric', month: 'short' })} – ${date(end, { day: 'numeric', month: 'short', year: 'numeric' })}`
+  : date(ms, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+
+/** Sens, origine et preuves d'un jour. */
+function eventDetails(event, when) {
+  return h('article', { class: 'event stack' },
+    h('div', { class: 'row wrap' }, h('span', { class: `kind ${event.kind}` }, L(KINDS[event.kind])),
+      event.debated && h('span', { class: 'kind debated' }, 'Date ou pratique discutée')),
+    when && h('p', { class: 'muted' }, when),
+    h('p', {}, L(event.what)),
+    h('div', {}, h('h3', {}, 'D’où ça vient'), h('p', {}, L(event.from))),
+    h('div', {}, h('h3', {}, 'Ce que l’on fait'), h('p', {}, L(event.act))),
+    proofList(event.p));
+}
+
+const openEvent = (event, when) => openPanel(L(event.name), eventDetails(event, when));
+
+function openDay(ms) {
+  const events = eventsOn(ms);
+  openPanel(hijriDate(ms, { day: 'numeric', month: 'long', year: 'numeric' }),
+    h('p', { class: 'muted' }, date(ms, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
+    events.length ? h('ul', { class: 'menu flat' }, events.map((e) => h('li', {}, h('button', { type: 'button', onclick: () => openEvent(e) },
+      h('span', { class: `mark ${e.kind}` }), h('span', { class: 'menu-text' }, h('strong', {}, L(e.name)), h('span', { class: 'muted' }, L(e.what))), icon('next')))))
+      : h('p', {}, 'Rien de particulier ce jour-là.'));
+}
 
 function calendarPage(root) {
   let offset = 0;
   const today = noon();
   const weekdays = Array.from({ length: 7 }, (_, i) => date(Date.UTC(2024, 0, 1 + i, 12), { weekday: 'short' }));
-  const draw = () => {
+  const month = h('div', { class: 'card' });
+
+  const drawMonth = (step = 0) => {
     const days = hijriMonth(today, offset);
     const lead = (new Date(days[0].ms).getUTCDay() + 6) % 7;
-    root.replaceChildren(head('Calendrier hégirien'), h('div', { class: 'two-cols' },
-      h('div', { class: 'card' },
-        h('div', { class: 'day-nav' },
-          h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mois précédent', onclick: () => { offset--; draw(); } }, icon('back')),
-          h('button', { type: 'button', class: 'day', onclick: () => { offset = 0; draw(); } },
-            h('strong', {}, hijriDate(days[0].ms, { month: 'long', year: 'numeric' })),
-            h('span', { class: 'muted' }, `${date(days[0].ms, { day: 'numeric', month: 'short' })} – ${date(days.at(-1).ms, { day: 'numeric', month: 'short', year: 'numeric' })}`)),
-          h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mois suivant', onclick: () => { offset++; draw(); } }, icon('next'))),
-        h('div', { class: 'month' },
-          weekdays.map((w) => h('span', { class: 'weekday' }, w)),
-          Array.from({ length: lead }, () => h('span')),
-          days.map(({ ms, h: x }) => h('span', { class: ['cell', ms === today && 'today', fastingDay(x) && 'fast', eventOn(x) && 'event'].filter(Boolean).join(' '), title: eventOn(x)?.name },
-            h('b', { class: 'num' }, String(x.d)), h('small', { class: 'num' }, date(ms, { day: 'numeric' }))))),
-        h('p', { class: 'muted note legend-line' }, h('span', { class: 'key-fast' }), 'Jeûne recommandé', h('span', { class: 'key-event' }), 'Date importante')),
-      h('div', { class: 'card' }, h('h2', {}, 'À venir'),
-        h('ul', { class: 'plain-list' }, upcomingEvents(today).map((e) => h('li', {},
-          h('span', {}, h('strong', {}, e.name), h('small', { class: 'muted' }, date(e.ms, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))),
-          h('span', { class: 'muted num' }, `J−${Math.round((e.ms - today) / 864e5)}`)))),
-        h('p', { class: 'muted note' }, 'Calendrier calculé (Umm al-Qura). Selon l’observation de la lune dans ton pays, les dates peuvent changer d’un jour. Lundi et jeudi sont aussi des jours de jeûne recommandés.'))));
+    const cell = ({ ms, h: x }) => {
+      const events = eventsOn(ms).filter((e) => !e.weekly);
+      const kinds = ['fast', 'feast', 'date'].filter((k) => events.some((e) => e.kind === k));
+      return h('button', {
+        type: 'button', class: ['cell', ms === today && 'today', kinds[0]].filter(Boolean).join(' '), onclick: () => openDay(ms),
+        'aria-label': [date(ms, { day: 'numeric', month: 'long' }), ...events.map((e) => L(e.name))].join(', '),
+      }, h('b', { class: 'num' }, String(x.d)), h('small', { class: 'num' }, date(ms, { day: 'numeric' })),
+      kinds.length > 0 && h('span', { class: 'dots' }, kinds.map((k) => h('i', { class: k }))));
+    };
+    month.replaceChildren(
+      h('div', { class: 'day-nav' },
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mois précédent', onclick: () => { offset--; drawMonth(-1); } }, icon('back')),
+        h('button', { type: 'button', class: 'day', onclick: () => { const from = offset; offset = 0; drawMonth(Math.sign(-from)); } },
+          h('strong', {}, hijriDate(days[0].ms, { month: 'long', year: 'numeric' })),
+          h('span', { class: 'muted' }, `${date(days[0].ms, { day: 'numeric', month: 'short' })} – ${date(days.at(-1).ms, { day: 'numeric', month: 'short', year: 'numeric' })}`)),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mois suivant', onclick: () => { offset++; drawMonth(1); } }, icon('next'))),
+      h('div', { class: `month${step ? ` from-${step > 0 ? 'end' : 'start'}` : ''}` },
+        weekdays.map((w) => h('span', { class: 'weekday' }, w)),
+        Array.from({ length: lead }, () => h('span')),
+        days.map(cell)),
+      h('p', { class: 'muted note legend-line' }, Object.entries(KINDS).map(([k, name]) => [h('i', { class: `mark ${k}` }), h('span', {}, L(name))])));
   };
-  draw();
+  drawMonth();
+
+  const row = ({ event, ms, end, now }) => {
+    const left = Math.round((ms - today) / 864e5);
+    return h('li', {}, h('button', { type: 'button', onclick: () => openEvent(event, span(ms, end)) },
+      h('span', { class: 'menu-text' }, h('strong', {}, L(event.name)), h('span', { class: 'muted' }, span(ms, end))),
+      h('span', { class: now ? 'soon now' : 'soon num' }, now ? 'En ce moment' : `J−${left}`), icon('next')));
+  };
+  const family = (kind, hint, extra) => part(L(KINDS[kind]), hint, h('ul', { class: `menu ${kind}` }, extra, upcoming(today, kind).map(row)));
+  const weekly = EVENTS.find((e) => e.id === 'weekly');
+
+  root.replaceChildren(head('Calendrier hégirien'), h('div', { class: 'two-cols' }, month, h('div', { class: 'parts' },
+    family('fast', 'Touche une ligne pour savoir pourquoi et comment.', h('li', {}, h('button', { type: 'button', onclick: () => openEvent(weekly) },
+      h('span', { class: 'menu-text' }, h('strong', {}, L(weekly.name)), h('span', { class: 'muted' }, 'Chaque semaine')), icon('next')))),
+    family('feast', 'On ne jeûne pas ces jours-là.'),
+    family('date', 'Dates connues, parfois discutées.'),
+    h('p', { class: 'muted note' }, 'Calendrier calculé (Umm al-Qura). Selon l’observation de la lune dans ton pays, les dates peuvent changer d’un jour. Textes à faire relire par une personne de science.'))));
 }
 
 /* ---------- Ramadan ---------- */
@@ -122,16 +178,18 @@ const counterRow = (label, value, onchange) => {
     h('button', { type: 'button', class: 'icon-btn', 'aria-label': '+', onclick: () => set(value + 1) }, '+')));
 };
 
+const tickBox = (checked, label, onchange) => h('input', { type: 'checkbox', class: 'tick', checked, 'aria-label': label, onchange: (e) => onchange(e.target.checked) });
+
 function ramadanPage(root) {
   if (!settings.place) { root.replaceChildren(head('Ramadan'), needPlace()); return undefined; }
   const today = noon();
-  const days = ramadan(today);
-  const now = days.some((d) => d.ms === today);
+  const current = ramadan(today);
+  const now = current.some((d) => d.ms === today);
   const { tz } = settings.place;
   const left = h('p', { class: 'big num' });
   const what = h('p', { class: 'muted' });
   const tick = () => {
-    if (!now) { left.textContent = String(Math.round((days[0].ms - today) / 864e5)); what.textContent = t('jours avant le Ramadan'); return; }
+    if (!now) { left.textContent = String(Math.round((current[0].ms - today) / 864e5)); what.textContent = t('jours avant le Ramadan'); return; }
     const next = aroundNow().find((p) => p.at > Date.now() && ['fajr', 'maghrib'].includes(p.id));
     const min = Math.ceil((next.at - Date.now()) / 60e3);
     left.textContent = `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
@@ -139,27 +197,93 @@ function ramadanPage(root) {
   };
   tick();
   const timer = setInterval(tick, 15000);
-  const year = days[0].h.y;
-  const fasted = new Set(settings.fasted[year] || []);
 
+  let years = 0;
+  const month = h('div', { class: 'stack' });
+  const drawMonth = (step = 0) => {
+    const days = ramadan(today, years);
+    const year = days[0].h.y;
+    const fasted = new Set(settings.fasted[year] || []);
+    const count = h('p', { class: 'muted num', role: 'status' });
+    const keep = () => { save({ fasted: { ...settings.fasted, [year]: [...fasted] } }); count.textContent = t(`${fasted.size} jours cochés sur ${days.length}`); };
+    count.textContent = t(`${fasted.size} jours cochés sur ${days.length}`);
+    const all = () => {
+      const full = fasted.size === days.length;
+      days.forEach(({ h: x }) => { if (full) fasted.delete(x.d); else fasted.add(x.d); });
+      keep();
+      drawMonth();
+    };
+    month.replaceChildren(
+      h('div', { class: 'day-nav' },
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Année précédente', disabled: years <= -5, onclick: () => { years--; drawMonth(-1); } }, icon('back')),
+        h('div', { class: 'day' }, h('strong', {}, `Ramadan ${year}`), h('span', { class: 'muted' }, span(days[0].ms, days.at(-1).ms))),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Année suivante', disabled: years >= 1, onclick: () => { years++; drawMonth(1); } }, icon('next'))),
+      h('div', { class: 'setting' }, count, h('button', { type: 'button', class: 'btn quiet', onclick: all }, fasted.size === days.length ? 'Tout décocher' : 'Tout cocher')),
+      h('table', { class: `times ramadan${step ? ` from-${step > 0 ? 'end' : 'start'}` : ''}` },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Jour'), h('th', {}, 'Début'), h('th', {}, 'Iftar'), h('th', {}, 'Jeûné'))),
+        h('tbody', {}, days.map(({ ms, h: x }) => {
+          const times = timesFor(civil(ms));
+          return h('tr', { class: ms === today ? 'next' : null },
+            h('th', { scope: 'row' }, h('span', { class: 'num' }, String(x.d)), h('small', { class: 'muted' }, date(ms, { weekday: 'short', day: 'numeric', month: 'short' }))),
+            h('td', { class: 'num' }, clock(mainTime(times, 'fajr'), tz)), h('td', { class: 'num' }, clock(mainTime(times, 'maghrib'), tz)),
+            h('td', { class: 'tick-cell' }, h('label', {}, tickBox(fasted.has(x.d), `Jeûné ${x.d}`, (on) => { if (on) fasted.add(x.d); else fasted.delete(x.d); keep(); }))));
+        }))));
+  };
+  drawMonth();
+
+  const due = settings.makeup.filter((x) => !x.done).length;
   root.replaceChildren(head('Ramadan'), h('div', { class: 'two-cols' },
     h('div', { class: 'stack' },
-      h('div', { class: 'card center' }, left, what, h('p', { class: 'muted' }, `${date(days[0].ms, { day: 'numeric', month: 'long' })} – ${date(days.at(-1).ms, { day: 'numeric', month: 'long', year: 'numeric' })}`)),
-      h('div', { class: 'card' }, counterRow('Jours à rattraper', settings.qada.fast || 0, (v) => save({ qada: { ...settings.qada, fast: v } }))),
+      h('div', { class: 'card center' }, left, what, h('p', { class: 'muted' }, span(current[0].ms, current.at(-1).ms))),
+      h('a', { class: 'big-link', href: '#/prieres/rattraper' }, icon('check'),
+        h('span', { class: 'menu-text' }, h('strong', {}, 'Jours à rattraper'), h('span', { class: 'muted' }, due ? `${due} jour${due > 1 ? 's' : ''} à jeûner` : 'Ajoute-les et coche-les au fur et à mesure')), icon('next')),
       h('p', { class: 'muted note' }, 'Le jeûne commence au Fajr et se termine au Maghrib. Les heures suivent ta source d’horaires et le début du mois dépend de l’annonce dans ton pays.')),
-    h('table', { class: 'times ramadan' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Jour'), h('th', {}, 'Début'), h('th', {}, 'Iftar'), h('th', {}, 'Jeûné'))),
-      h('tbody', {}, days.map(({ ms, h: x }) => {
-        const times = timesFor(civil(ms));
-        return h('tr', { class: ms === today ? 'next' : null },
-          h('th', { scope: 'row' }, h('span', { class: 'num' }, String(x.d)), h('small', { class: 'muted' }, date(ms, { weekday: 'short', day: 'numeric', month: 'short' }))),
-          h('td', { class: 'num' }, clock(mainTime(times, 'fajr'), tz)), h('td', { class: 'num' }, clock(mainTime(times, 'maghrib'), tz)),
-          h('td', {}, h('input', {
-            type: 'checkbox', checked: fasted.has(x.d), disabled: ms > today, 'aria-label': `Jeûné ${x.d}`,
-            onchange: (e) => { if (e.target.checked) fasted.add(x.d); else fasted.delete(x.d); save({ fasted: { ...settings.fasted, [year]: [...fasted] } }); },
-          })));
-      })))));
+    month));
   return () => clearInterval(timer);
+}
+
+/* ---------- Jours de jeûne à rattraper ---------- */
+
+function makeupPage(root) {
+  const today = noon();
+  const todayKey = new Date(today).toISOString().slice(0, 10);
+  const label = (x, i) => (x.year ? `Ramadan ${x.year}, jour ${x.day}` : `Jour ${i + 1}`);
+  const add = (items) => { save({ makeup: [...settings.makeup, ...items] }); draw(); };
+  let amount = 1;
+
+  /** Jours non cochés d'un Ramadan passé que l'utilisateur a commencé à suivre. */
+  const missed = () => [-1, 0].flatMap((years) => {
+    const days = ramadan(today, years);
+    const year = days[0].h.y;
+    const marked = settings.fasted[year] || [];
+    if (!marked.length || days.at(-1).ms >= today) return [];
+    return days.filter(({ h: x }) => !marked.includes(x.d) && !settings.makeup.some((m) => m.year === year && m.day === x.d)).map(({ h: x }) => ({ id: `${year}-${x.d}`, year, day: x.d, done: '' }));
+  });
+
+  const draw = () => {
+    const list = settings.makeup;
+    const due = list.filter((x) => !x.done);
+    const done = list.filter((x) => x.done);
+    const forgotten = missed();
+    const set = (x, value) => { save({ makeup: settings.makeup.map((m) => (m.id === x.id ? { ...m, done: value } : m)) }); setTimeout(draw, 320); };
+    const line = (x, i) => h('li', {}, h('label', {}, tickBox(Boolean(x.done), label(x, i), (on) => set(x, on ? todayKey : '')),
+      h('span', { class: 'menu-text' }, h('strong', {}, label(x, i)), x.done && h('span', { class: 'muted' }, `Rattrapé le ${date(Date.parse(`${x.done}T12:00Z`), { day: 'numeric', month: 'long', year: 'numeric' })}`))),
+    h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Retirer ce jour', onclick: () => { save({ makeup: settings.makeup.filter((m) => m.id !== x.id) }); draw(); } }, icon('close')));
+    const out = h('span', { class: 'num count' }, String(amount));
+    const change = (by) => { amount = Math.min(30, Math.max(1, amount + by)); out.textContent = amount; };
+
+    root.replaceChildren(head('Jours à rattraper', '#/prieres/ramadan'), h('div', { class: 'narrow parts' },
+      part(due.length ? `${due.length} jour${due.length > 1 ? 's' : ''} à jeûner` : 'Rien à rattraper', due.length ? 'Coche un jour quand tu l’as jeûné.' : null,
+        due.length > 0 && h('ul', { class: 'menu checks' }, due.map(line))),
+      part('Ajouter des jours', null, h('div', { class: 'card stack' },
+        h('div', { class: 'setting' }, h('span', {}, 'Nombre de jours'), h('span', { class: 'stepper' },
+          h('button', { type: 'button', class: 'icon-btn round', 'aria-label': '−', onclick: () => change(-1) }, '−'), out,
+          h('button', { type: 'button', class: 'icon-btn round', 'aria-label': '+', onclick: () => change(1) }, '+'))),
+        h('button', { type: 'button', class: 'btn primary', onclick: () => add(Array.from({ length: amount }, (_, i) => ({ id: `${Date.now()}-${i}`, done: '' }))) }, 'Ajouter'),
+        forgotten.length > 0 && h('button', { type: 'button', class: 'btn', onclick: () => add(forgotten) }, `Jours non cochés du Ramadan ${forgotten[0].year} : ${forgotten.length}`))),
+      done.length > 0 && part('Déjà rattrapés', null, h('ul', { class: 'menu checks' }, done.map(line)))));
+  };
+  draw();
 }
 
 /* ---------- Suivi des prières ---------- */
@@ -167,32 +291,34 @@ function ramadanPage(root) {
 function trackerPage(root) {
   const today = noon();
   const keyOf = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const draw = () => {
-    const cell = (ms, p) => {
-      const key = keyOf(ms);
-      const done = (settings.tracker[key] || []).includes(p.id);
-      return h('td', {}, h('button', {
-        type: 'button', class: done ? 'done' : '', 'aria-pressed': String(done), 'aria-label': `${p.fr} ${key}`,
-        onclick: () => {
-          const list = settings.tracker[key] || [];
-          save({ tracker: { ...settings.tracker, [key]: done ? list.filter((x) => x !== p.id) : [...list, p.id] } });
-          draw();
-        },
-      }, done && icon('check')));
-    };
-    const days = Array.from({ length: 14 }, (_, i) => today - i * 864e5);
-    const total = days.slice(0, 7).reduce((n, ms) => n + (settings.tracker[keyOf(ms)] || []).length, 0);
-    root.replaceChildren(head('Suivi des prières'), h('div', { class: 'two-cols' },
-      h('div', { class: 'card' },
-        h('p', { class: 'muted' }, `${total} prières cochées sur les 7 derniers jours`),
-        h('table', { class: 'tracker' },
-          h('thead', {}, h('tr', {}, h('th', {}), DAILY_PRAYERS.map((p) => h('th', { scope: 'col' }, p.fr)))),
-          h('tbody', {}, days.map((ms, i) => h('tr', {}, h('th', { scope: 'row' }, i === 0 ? 'Aujourd’hui' : date(ms, { weekday: 'short', day: 'numeric' })), DAILY_PRAYERS.map((p) => cell(ms, p))))))),
-      h('div', { class: 'card stack' }, h('h2', {}, 'Prières à rattraper'),
-        DAILY_PRAYERS.map((p) => counterRow(p.fr, settings.qada[p.id] || 0, (v) => save({ qada: { ...settings.qada, [p.id]: v } }))),
-        h('p', { class: 'muted note' }, 'Ces informations restent sur ton appareil.'))));
+  const days = Array.from({ length: 14 }, (_, i) => today - i * 864e5);
+  const summary = h('p', { class: 'muted', role: 'status' });
+  const count = () => { summary.textContent = t(`${days.slice(0, 7).reduce((n, ms) => n + (settings.tracker[keyOf(ms)] || []).length, 0)} prières cochées sur les 7 derniers jours`); };
+  const cell = (ms, p) => {
+    const key = keyOf(ms);
+    const isDone = () => (settings.tracker[key] || []).includes(p.id);
+    const button = h('button', {
+      type: 'button', 'aria-label': `${p.fr} ${key}`,
+      onclick: () => {
+        const list = settings.tracker[key] || [];
+        save({ tracker: { ...settings.tracker, [key]: isDone() ? list.filter((x) => x !== p.id) : [...list, p.id] } });
+        show();
+        count();
+      },
+    }, icon('check'));
+    const show = () => { button.classList.toggle('done', isDone()); button.setAttribute('aria-pressed', String(isDone())); };
+    show();
+    return h('td', {}, button);
   };
-  draw();
+  count();
+  root.replaceChildren(head('Suivi des prières'), h('div', { class: 'two-cols' },
+    part('Mes prières', null, h('div', { class: 'card stack' }, summary,
+      h('table', { class: 'tracker' },
+        h('thead', {}, h('tr', {}, h('th', {}), DAILY_PRAYERS.map((p) => h('th', { scope: 'col' }, p.fr)))),
+        h('tbody', {}, days.map((ms, i) => h('tr', { class: i === 0 ? 'now' : null }, h('th', { scope: 'row' }, i === 0 ? 'Aujourd’hui' : date(ms, { weekday: 'short', day: 'numeric' })), DAILY_PRAYERS.map((p) => cell(ms, p)))))))),
+    part('Prières à rattraper', null, h('div', { class: 'card stack' },
+      DAILY_PRAYERS.map((p) => counterRow(p.fr, settings.qada[p.id] || 0, (v) => save({ qada: { ...settings.qada, [p.id]: v } }))),
+      h('p', { class: 'muted note' }, 'Ces informations restent sur ton appareil.')))));
 }
 
 /* ---------- Zakat ---------- */
@@ -248,17 +374,16 @@ function zakatPage(root) {
   };
 
   root.replaceChildren(head('Zakat'), h('div', { class: 'two-cols' },
-    h('div', { class: 'card stack' },
+    h('div', { class: 'parts' }, part('Ce que je possède', null, h('div', { class: 'card stack' },
       field('currency', 'Monnaie', choice('currency', CURRENCIES.map((c) => [c, c]), currency(), (c) => { set({ currency: c, goldPrice: '', silverPrice: '', rate: null }); follow(); })),
       field('cash', 'Argent (comptes et espèces)'), field('gold', 'Or, en grammes'),
       field('karat', 'Titre de ton or', choice('karat', KARATS.map((k) => [k, `${k} carats`]), v.karat || 24, (karat) => set({ karat: Number(karat) }))),
       field('silver', 'Argent métal, en grammes'),
-      field('stock', 'Marchandises et placements'), field('owed', 'Argent que l’on te doit'), field('debts', 'Dettes à payer'),
-      h('h2', {}, 'Nisab'),
+      field('stock', 'Marchandises et placements'), field('owed', 'Argent que l’on te doit'), field('debts', 'Dettes à payer'))), part('Nisab', 'Le seuil à partir duquel la zakat est due.', h('div', { class: 'card stack' },
       segmented('Nisab', [['gold', 'Or (85 g)'], ['silver', 'Argent (595 g)']], v.basis || 'gold', (basis) => set({ basis })),
       h('label', { class: 'setting switch' }, h('span', {}, 'Cours automatique', h('small', { class: 'muted' }, 'Prix du jour, mis à jour quand tu ouvres cette page')),
         h('input', { type: 'checkbox', role: 'switch', checked: auto(), onchange: (e) => { set({ auto: e.target.checked }); follow(true); } })),
-      field('goldPrice', 'Gramme d’or pur (24 carats)', prices.goldPrice), field('silverPrice', 'Gramme d’argent pur', prices.silverPrice), status),
+      field('goldPrice', 'Gramme d’or pur (24 carats)', prices.goldPrice), field('silverPrice', 'Gramme d’argent pur', prices.silverPrice), status))),
     h('div', { class: 'stack' }, result, hawlSection(),
       h('p', { class: 'muted note' }, 'Calcul : 2,5 % de l’épargne nette, si elle est restée au-dessus du nisab pendant une année lunaire. Les avis diffèrent sur les bijoux portés, les dettes et les placements : demande conseil à une personne de science.'),
       h('p', { class: 'muted note' }, 'Tes montants restent sur cet appareil : seul le cours du jour est téléchargé. C’est un cours indicatif, qui peut différer du prix pratiqué dans ton pays.'))));
@@ -305,9 +430,11 @@ const TOOLS = {
   ramadan: ['Ramadan', 'moon', ramadanPage],
   suivi: ['Suivi des prières', 'check', trackerPage],
   zakat: ['Zakat', 'coins', zakatPage],
+  rattraper: ['Jours à rattraper', 'check', makeupPage],
 };
+const HIDDEN = ['rattraper']; // ouverte depuis Ramadan
 export const isTool = (id) => id in TOOLS;
 export const renderTool = (root, id) => TOOLS[id][2](root);
-export const prayerTools = () => h('div', { class: 'tiles' }, Object.entries(TOOLS).map(([id, [name, symbol]]) =>
+export const prayerTools = () => h('div', { class: 'tiles' }, Object.entries(TOOLS).filter(([id]) => !HIDDEN.includes(id)).map(([id, [name, symbol]]) =>
   h('a', { class: 'tile', href: `#/prieres/${id}` }, icon(symbol), h('span', {}, h('strong', {}, name)))));
 

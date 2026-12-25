@@ -69,7 +69,7 @@ let customUrl = null;
 const watchers = new Set();
 export const onPlayer = (fn) => { watchers.add(fn); return () => watchers.delete(fn); };
 const changed = (id) => { playing = id; watchers.forEach((fn) => fn(id)); };
-player.addEventListener('ended', () => changed(null));
+player.addEventListener('ended', () => { if (playing) changed(null); });
 
 export const nowPlaying = () => playing;
 
@@ -109,12 +109,25 @@ export async function playSound(id) {
   }
 }
 
+/** Un vrai silence d'un dixième de seconde. */
+function silence() {
+  const bytes = 44 + 800;
+  const view = new DataView(new ArrayBuffer(bytes));
+  const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); view.setUint32(4, bytes - 8, true); text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true);
+  text(36, 'data'); view.setUint32(40, 800, true);
+  for (let i = 44; i < bytes; i++) view.setUint8(i, 128);
+  return URL.createObjectURL(new Blob([view], { type: 'audio/wav' }));
+}
+
 // iPhone : un son ne peut partir seul que si le lecteur a déjà servi après un toucher.
+// On lui fait donc jouer un silence. Un carillon « en sourdine » s'entendait parfois.
 addEventListener('pointerup', () => {
   if (playing) return;
-  player.muted = true;
-  player.src = chime();
-  player.play().then(() => { if (!playing) player.pause(); }).catch(() => {}).finally(() => { player.muted = false; });
+  player.src = silence();
+  player.play().catch(() => {});
 }, { once: true });
 
 const MAX_MB = 25;

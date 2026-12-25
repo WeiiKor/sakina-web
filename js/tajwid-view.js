@@ -1,12 +1,11 @@
-import { h, ar, icon, segmented, fold, openPanel, closePanel, loading, failure } from './ui.js';
-import { settings, save } from './store.js';
-import { LANG, OWN_NAME } from './i18n.js';
+import { h, ar, icon, fold, openPanel, closePanel, loading, failure, mainHead, subHead, menu, part } from './ui.js';
+import { settings } from './store.js';
+import { LANG } from './i18n.js';
+import { explainPicker } from './settings-view.js';
 import { CATEGORIES, RULES } from './tajwid-rules.js';
 import { surahs, getVerse, versePhonetic } from './quran.js';
 import { verseText } from './quran-view.js';
 import { recite } from './recitation.js';
-
-const LANGS = [['fr', OWN_NAME], ['ar', 'العربية'], ['both', 'Les deux']];
 
 /** Volet : le verset de l'exemple, sans quitter la page. */
 async function openVerse(ref) {
@@ -71,42 +70,53 @@ export function ruleCard(rule, lang = settings.tajwidLang) {
     rule.ex.length > 0 && h('div', { class: 'examples' }, rule.ex.map((e) => example(e, rule))));
 }
 
-export function renderTajwid(root) {
-  const list = h('div', { class: 'rule-list' });
-  let query = '';
+const COLOURED = RULES.filter((r) => r.color);
+const FROM_MACHINE = LANG === 'tr' || LANG === 'en';
 
+/** Une famille de règles, sur sa propre page. */
+function categoryPage(root, cat) {
+  const list = h('div', { class: 'rules' });
   const draw = () => {
-    const q = fold(query);
-    const match = (r) => !q || [r.fr, r.sub, r.ar, r.dfr].some((s) => s && fold(s).includes(q));
-    const arabicOnly = settings.tajwidLang === 'ar';
-    const sections = CATEGORIES.map((cat) => {
-      const rules = RULES.filter((r) => r.cat === cat.id && match(r));
-      return rules.length > 0 && h('section', { id: `cat-${cat.id}` },
-        h('h2', arabicOnly ? { lang: 'ar', dir: 'rtl', class: 'ar' } : {}, arabicOnly ? cat.ar : cat.fr),
-        h('div', { class: 'rules' }, rules.map((r) => ruleCard(r))));
-    }).filter(Boolean);
-    list.replaceChildren(...(sections.length ? sections : [h('p', { class: 'state' }, `Aucune règle pour « ${query} ».`)]));
+    list.replaceChildren(...RULES.filter((r) => r.cat === cat.id).map((r) => ruleCard(r)));
+    title.replaceChildren(settings.tajwidLang === 'ar' ? cat.ar : cat.fr);
   };
+  const head = subHead(cat.fr, '#/tajwid');
+  const title = head.querySelector('h1');
+  root.append(head, h('div', { class: 'under-head' }, explainPicker(draw)), list, FROM_MACHINE ? h('p', { class: 'muted note' }, 'Traduction automatique, non relue') : '');
+  draw();
+}
 
-  const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+export function renderTajwid(root, [id] = []) {
+  const cat = CATEGORIES.find((c) => c.id === id);
+  if (cat) { categoryPage(root, cat); return; }
 
+  let query = '';
+  const body = h('div', { class: 'parts' });
+  const draw = () => {
+    const lang = settings.tajwidLang;
+    const name = (x) => (lang === 'ar' ? x.ar : x.fr);
+    const q = fold(query);
+    if (q) {
+      const found = RULES.filter((r) => [r.fr, r.sub, r.ar, r.dfr].some((s) => s && fold(s).includes(q)));
+      body.replaceChildren(found.length ? h('div', { class: 'rules' }, found.map((r) => ruleCard(r))) : h('p', { class: 'state' }, `Aucune règle pour « ${query} ».`));
+      return;
+    }
+    body.replaceChildren(
+      part('Les règles', null, menu(CATEGORIES.map((c) => {
+        const rules = RULES.filter((r) => r.cat === c.id);
+        return { href: `#/tajwid/${c.id}`, title: name(c), detail: lang === 'both' ? c.ar : rules.map(name).join(', '), count: rules.length };
+      }))),
+      part('Les couleurs du Coran', 'Touche une couleur pour lire sa règle.', h('div', { class: 'legend' }, COLOURED.map((r) => h('button', {
+        type: 'button', onclick: () => openPanel('Règle de tajwid', ruleCard(r)),
+      }, h('span', { class: 'dot', style: `background:var(--tj-${r.id})` }), name(r))))),
+      h('p', { class: 'muted note' }, 'Lecture de Hafs d’après ‘Asim.'));
+  };
   root.append(
-    h('header', { class: 'page-head' },
-      h('h1', {}, 'Tajwid'),
-      LANG !== 'ar' && segmented('Langue des explications', LANGS, settings.tajwidLang, (v) => { save({ tajwidLang: v }); draw(); })),
-    h('section', { class: 'legend', 'aria-label': 'Légende des couleurs' },
-      RULES.filter((r) => r.color).map((r) => h('button', {
-        type: 'button',
-        onclick: () => { if (query) { query = search.value = ''; draw(); } goTo(`rule-${r.id}`); },
-      }, h('span', { class: 'dot', style: `background:var(--tj-${r.id})` }), r.fr))),
-    h('p', { class: 'muted note' }, 'Ces couleurs sont celles du texte dans la rubrique Coran. Les fiches sans pastille décrivent des règles non colorées dans le texte. Lecture de Hafs d’après ‘Asim.'));
-
-  if (LANG === 'tr' || LANG === 'en') root.append(h('p', { class: 'muted note' }, 'Traduction automatique, non relue'));
-
-  const search = h('input', {
-    type: 'search', class: 'field', placeholder: 'Chercher une règle', 'aria-label': 'Chercher une règle',
-    oninput: (e) => { query = e.target.value; draw(); },
-  });
-  root.append(search, list);
+    mainHead('Tajwid'),
+    h('div', { class: 'under-head' }, explainPicker(draw)),
+    h('input', {
+      type: 'search', class: 'field search', placeholder: 'Chercher une règle', 'aria-label': 'Chercher une règle',
+      oninput: (e) => { query = e.target.value; draw(); },
+    }), body);
   draw();
 }

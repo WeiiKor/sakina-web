@@ -32,6 +32,7 @@ const DEFAULTS = {
   kahf: { evening: true, morning: true, delay: 30, read: '' },
   tracker: {},            // { 'AAAA-MM-JJ': ['fajr', ...] }
   qada: {},               // prières et jours de jeûne à rattraper
+  makeup: [],             // jours de jeûne à rattraper : { id, year, day, done }
   fasted: {},             // { année hégirienne: [jours jeûnés] }
   zakat: {},
   tasbih: { phrase: 0, target: 33, count: 0, total: 0 },
@@ -48,6 +49,11 @@ function load() {
     // Réglages d'avant l'arrivée d'Ibn Kathir en français : il remplace l'ancien tafsir par défaut.
     if (!stored.theme && saved.tafsir === 'french-mokhtasar') saved.tafsir = DEFAULTS.tafsir;
     if (saved.source === 'both') saved.source = saved.mosque ? 'mosque' : 'calc'; // ancien choix « Les deux »
+    // L'ancien compteur de jours devient une liste à cocher.
+    if (saved.qada?.fast > 0) {
+      saved.makeup = [...saved.makeup, ...Array.from({ length: saved.qada.fast }, (_, i) => ({ id: `old-${i}`, done: '' }))];
+      saved.qada = { ...saved.qada, fast: 0 };
+    }
     saved.reader = { ...DEFAULTS.reader, ...stored.reader };
     return saved;
   } catch {

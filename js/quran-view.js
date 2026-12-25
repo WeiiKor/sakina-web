@@ -1,7 +1,8 @@
-import { h, ar, icon, segmented, openPanel, loading, failure, fold } from './ui.js';
+import { h, ar, icon, openPanel, loading, failure, fold, mainHead, part, backLink, subHead, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { surahs, getSurah, parseTajwid, versePhonetic } from './quran.js';
-import { LANG, OWN_NAME } from './i18n.js';
+import { LANG } from './i18n.js';
+import { explainPicker } from './settings-view.js';
 import { quranTools, isProgressPage, renderProgress, starButton, readButton } from './progress-view.js';
 import { kahfCard, kahfReadButton } from './kahf.js';
 import { revisedButton } from './revision-view.js';
@@ -11,6 +12,24 @@ import { ruleCard } from './tajwid-view.js';
 import { openTafsir } from './tafsir-view.js';
 
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+/** Gros bouton de reprise, avec de quoi l'effacer. */
+function resume(surah) {
+  const place = settings.lastRead;
+  const box = h('div', { class: 'resume' },
+    h('a', { href: `#/coran/${surah.id}/${place.ayah}` }, h('span', { class: 'resume-icon' }, icon('play')),
+      h('span', { class: 'menu-text' }, h('strong', {}, 'Reprendre la lecture'), h('span', {}, `${surah.name}, verset ${place.ayah}`))),
+    h('button', {
+      type: 'button', class: 'icon-btn', 'aria-label': 'Effacer la reprise',
+      onclick: () => {
+        save({ lastRead: null });
+        box.classList.add('leaving');
+        setTimeout(() => box.remove(), 260);
+        toast('Reprise effacée. Elle reviendra à ta prochaine lecture.');
+      },
+    }, icon('close')));
+  return box;
+}
 
 function surahList(all, current) {
   const list = h('ol', { class: 'surahs' });
@@ -30,16 +49,15 @@ function surahList(all, current) {
   drawKahf();
   const last = settings.lastRead && all[settings.lastRead.surah - 1];
   return h('div', { class: 'surah-list' },
-    h('header', { class: 'page-head' }, h('h1', {}, 'Coran')),
+    mainHead('Coran'),
     !current && kahfSlot,
-    last && !current && h('a', { class: 'resume', href: `#/coran/${last.id}/${settings.lastRead.ayah}` },
-      h('span', {}, 'Reprendre la lecture'), h('strong', {}, `${last.name}, verset ${settings.lastRead.ayah}`)),
-    !current && quranTools(),
-    h('input', {
-      type: 'search', class: 'field', placeholder: 'Nom ou numéro de sourate', 'aria-label': 'Chercher une sourate',
+    last && !current && resume(last),
+    !current && part('Mes lectures', null, quranTools()),
+    part('Les sourates', null, h('input', {
+      type: 'search', class: 'field search', placeholder: 'Nom ou numéro de sourate', 'aria-label': 'Chercher une sourate',
       oninput: (e) => draw(e.target.value),
     }),
-    list);
+    list));
 }
 
 export function verseText(verse) {
@@ -70,7 +88,7 @@ function openMeanings() {
   };
   draw();
   openPanel('Signification des couleurs',
-    LANG !== 'ar' && segmented('Langue des définitions', [['fr', OWN_NAME], ['ar', 'العربية'], ['both', 'Les deux']], settings.tajwidLang, (v) => { save({ tajwidLang: v }); draw(); }),
+    explainPicker(draw),
     list);
 }
 
@@ -130,7 +148,7 @@ function reader(surah, verses, all) {
 
   root.append(
     h('div', { class: 'reader-bar' },
-      h('a', { class: 'icon-btn back', href: '#/coran', 'aria-label': 'Toutes les sourates' }, icon('back')),
+      backLink('#/coran', 'Toutes les sourates'),
       h('button', { type: 'button', class: 'chip', onclick: openDisplay }, 'Affichage'),
       h('button', { type: 'button', class: 'chip', onclick: openMeanings }, 'Couleurs'),
       h('span', { class: 'spacer' }),
@@ -193,7 +211,7 @@ export function renderQuran(root, [surahId, ayah]) {
       }, { rootMargin: '-45% 0px -45% 0px' });
       article.querySelectorAll('.verse').forEach((v) => observer.observe(v));
     } catch {
-      if (alive) root.replaceChildren(h('a', { href: '#/coran', class: 'btn quiet' }, 'Toutes les sourates'),
+      if (alive) root.replaceChildren(subHead('Coran', '#/coran'),
         failure('Impossible de charger le texte. Vérifie la connexion ; une sourate déjà ouverte reste lisible hors ligne.', start));
     }
   };

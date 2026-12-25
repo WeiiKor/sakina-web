@@ -1,6 +1,6 @@
 // Page « Réviser mes sourates ».
 
-import { h, icon, openPanel, closePanel, toast, fold } from './ui.js';
+import { h, icon, subHead, openPanel, closePanel, toast, fold } from './ui.js';
 import { settings, save } from './store.js';
 import { NATIVE } from './native.js';
 import { LOCALE, t } from './i18n.js';
@@ -63,7 +63,7 @@ export async function revisionPage(root, alive) {
     updateBadge();
     const ids = Object.keys(settings.known).map(Number);
     const due = dueSurahs();
-    const head = h('header', { class: 'page-head sub' }, h('a', { class: 'icon-btn', href: '#/coran', 'aria-label': 'Retour' }, icon('back')), h('h1', {}, 'Réviser mes sourates'));
+    const head = subHead('Réviser mes sourates', '#/coran');
     const defaultRhythm = h('label', { class: 'setting' }, h('span', {}, 'Revoir chaque sourate tous les'), rhythm(settings.reviseEvery, 'Rythme', (n) => { save({ reviseEvery: n }); draw(); }));
 
     if (!ids.length) {

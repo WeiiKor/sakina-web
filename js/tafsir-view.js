@@ -1,4 +1,4 @@
-import { h, toast, openPanel, loading, failure } from './ui.js';
+import { h, toast, openPanel, loading, failure, subHead } from './ui.js';
 import { settings, save } from './store.js';
 import { LANG, LOCALE, t as tr } from './i18n.js';
 import { downloadQuran, savedSurahCount } from './quran.js';
@@ -96,7 +96,7 @@ function quranModule() {
 
 export function renderLibrary(root) {
   root.append(
-    h('header', { class: 'page-head' }, h('h1', {}, 'Tafsir')),
+    subHead('Tafsir', '#/coran'),
     h('p', { class: 'muted note' }, 'Choisis les commentaires à garder sur l’appareil. Pour lire celui d’un verset, touche « Tafsir » sous ce verset dans le Coran.'),
     h('section', {}, h('h2', {}, 'Texte'), h('ul', { class: 'modules' }, quranModule())),
     ...[...new Set([LANG, 'ar', 'fr', 'tr', 'en'])].map((lang) => h('section', {},

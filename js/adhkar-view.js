@@ -1,6 +1,6 @@
 // Rubrique Adhkar : les 132 chapitres et 267 invocations de Hisn al-Muslim, avec compteur.
 
-import { h, ar, icon, loading, failure, fetchJSON, fold } from './ui.js';
+import { h, ar, icon, loading, failure, fetchJSON, fold, mainHead, subHead, backLink, part, menu } from './ui.js';
 import { LANG } from './i18n.js';
 import { settings, save } from './store.js';
 import { phonetic } from './phonetic.js';
@@ -17,29 +17,32 @@ const chapterLink = (c) => h('li', {}, h('a', { href: `#/adhkar/${c.id}` },
   h('span', { class: 'names' }, h('strong', {}, c[LANG]), ar(c.ar, 'muted')),
   h('span', { class: 'num muted' }, String(c.items.length))));
 
+const search = (oninput) => h('input', {
+  type: 'search', class: 'field search', placeholder: 'Chercher : voyage, sommeil, pardon…', 'aria-label': 'Chercher une invocation',
+  oninput: (e) => oninput(e.target.value),
+});
+const findIn = (chapters, q) => chapters.filter((c) => [c.fr, c.tr, c.en, c.ar, ...c.items.map((x) => x[LANG])].some((s) => fold(s).includes(q)));
+const results = (found, query) => h('ul', { class: 'chapters' }, found.length ? found.map(chapterLink) : h('li', { class: 'state' }, `Aucune invocation pour « ${query} ».`));
+
 function renderBook(root, chapters) {
-  const list = h('ul', { class: 'chapters' });
-  const daily = h('section', {}, h('h2', {}, 'Au quotidien'),
-    h('ul', { class: 'daily' }, DAILY.map((id) => h('li', {}, h('a', { href: `#/adhkar/${id}` }, chapters[id - 1][LANG])))));
-  const draw = (query = '') => {
-    const q = fold(query);
-    daily.hidden = Boolean(q);
-    const found = chapters.filter((c) => !q || [c.fr, c.tr, c.en, c.ar, ...c.items.map((x) => x[LANG])].some((s) => fold(s).includes(q)));
-    list.replaceChildren(...(found.length ? found.map(chapterLink) : [h('li', { class: 'state' }, `Aucune invocation pour « ${query} ».`)]));
-  };
+  const body = h('div', { class: 'parts' });
+  const home = [
+    part('Au quotidien', null, h('ul', { class: 'chapters' }, DAILY.map((id) => chapterLink(chapters[id - 1])))),
+    part('Aller plus loin', null, menu([
+      { href: '#/adhkar/tous', icon: 'book', title: 'Tous les chapitres', count: chapters.length },
+      { href: '#/adhkar/tasbih', icon: 'adhkar', title: 'Tasbih' },
+      { href: '#/coran/favoris', icon: 'star', title: 'Favoris' }])),
+    h('p', { class: 'muted note' }, 'D’après Hisn al-Muslim (La Citadelle du musulman) de Sa‘id al-Qahtani.')];
+  const draw = (query = '') => { const q = fold(query); body.replaceChildren(...(q ? [results(findIn(chapters, q), query)] : home)); };
+  root.replaceChildren(mainHead('Adhkar'), search(draw), body);
   draw();
-  root.replaceChildren(
-    h('header', { class: 'page-head' }, h('h1', {}, 'Adhkar et invocations')),
-    h('input', {
-      type: 'search', class: 'field', placeholder: 'Chercher : voyage, sommeil, pardon…', 'aria-label': 'Chercher une invocation',
-      oninput: (e) => draw(e.target.value),
-    }),
-    h('div', { class: 'tiles' },
-      h('a', { class: 'tile', href: '#/adhkar/tasbih' }, icon('adhkar'), h('span', {}, h('strong', {}, 'Tasbih'))),
-      h('a', { class: 'tile', href: '#/coran/favoris' }, icon('star'), h('span', {}, h('strong', {}, 'Favoris')))),
-    daily,
-    h('section', {}, h('h2', {}, 'Tous les chapitres'), list),
-    h('p', { class: 'muted note' }, 'D’après Hisn al-Muslim (La Citadelle du musulman) de Sa‘id al-Qahtani.'));
+}
+
+function renderAll(root, chapters) {
+  const body = h('div', {});
+  const draw = (query = '') => { const q = fold(query); body.replaceChildren(results(q ? findIn(chapters, q) : chapters, query)); };
+  root.replaceChildren(subHead('Tous les chapitres', '#/adhkar'), search(draw), body);
+  draw();
 }
 
 /** Compteur : un toucher par répétition. */
@@ -80,7 +83,7 @@ function renderChapter(root, chapters, id) {
 
   root.replaceChildren(h('article', { class: 'chapter' },
     h('div', { class: 'chapter-bar' },
-      h('a', { class: 'icon-btn', href: '#/adhkar', 'aria-label': 'Tous les chapitres' }, icon('back')),
+      backLink('#/adhkar'),
       LANG !== 'ar' && h('button', {
         type: 'button', class: 'chip', 'aria-pressed': String(settings.adhkarPhonetic),
         onclick: (e) => {
@@ -104,7 +107,7 @@ export function renderAdhkar(root, [chapterId]) {
       const chapters = await book();
       if (!alive) return;
       const id = Number(chapterId);
-      if (chapters[id - 1]) renderChapter(root, chapters, id); else renderBook(root, chapters);
+      if (chapters[id - 1]) renderChapter(root, chapters, id); else if (chapterId === 'tous') renderAll(root, chapters); else renderBook(root, chapters);
     } catch {
       if (alive) root.replaceChildren(failure('Impossible de charger les invocations.', start));
     }

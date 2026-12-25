@@ -1,6 +1,6 @@
 // Pages rattachées au Coran : favoris, objectif de lecture, mémorisation.
 
-import { h, ar, icon, openPanel, closePanel, toast, segmented, loading, failure, fetchJSON } from './ui.js';
+import { h, ar, icon, subHead, openPanel, closePanel, toast, segmented, loading, failure, fetchJSON } from './ui.js';
 import { settings, save } from './store.js';
 import { LANG } from './i18n.js';
 import { surahs, getSurah } from './quran.js';
@@ -13,8 +13,7 @@ import {
   addToHifz, removeFromHifz, dueToday, review, hifzSummary,
 } from './progress.js';
 
-const pageHead = (title, back) => h('header', { class: 'page-head sub' },
-  h('a', { class: 'icon-btn', href: back, 'aria-label': 'Retour' }, icon('back')), h('h1', {}, title));
+const pageHead = subHead;
 
 /* ---------- Favoris ---------- */
 

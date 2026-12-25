@@ -194,12 +194,56 @@ export const TR_EN_AR = [
   // Tasbih
   ['Tasbih', 'Tesbih', 'Tasbih', 'المسبحة'], ['Formule', 'Zikir', 'Phrase', 'الذكر'], ['Objectif', 'Hedef', 'Target', 'الهدف'], ['Libre', 'Serbest', 'Free', 'حر'], ['Remettre à zéro', 'Sıfırla', 'Reset', 'إعادة إلى الصفر'],
   ['Mois', 'Ay', 'Month', 'الشهر'],
+
+  // Réglages, parties et navigation
+  ['Réglages', 'Ayarlar', 'Settings', 'الإعدادات'], ['Retour', 'Geri', 'Back', 'رجوع'], ['Outils', 'Araçlar', 'Tools', 'الأدوات'], ['Lecture', 'Okuma', 'Reading', 'القراءة'], ['Lieu', 'Konum', 'Location', 'المكان'], ['À choisir', 'Seçilmedi', 'Not set', 'لم يُحدد'],
+  ['Elle change tous les textes de l’app.', 'Uygulamadaki bütün metinleri değiştirir.', 'It changes all the text in the app.', 'تغيّر جميع نصوص التطبيق.'],
+  ['Ce que tu veux voir à côté du texte arabe.', 'Arapça metnin yanında görmek istediklerin.', 'What you want to see next to the Arabic text.', 'ما تريد رؤيته بجانب النص العربي.'],
+  ['Explications du tajwid', 'Tecvid açıklamaları', 'Tajweed explanations', 'شرح التجويد'], ['Traduction du Coran', 'Kur’an meali', 'Quran translation', 'ترجمة القرآن'], ['Phonétique du Coran', 'Kur’an okunuşu', 'Quran transliteration', 'النطق اللاتيني للقرآن'], ['Phonétique des adhkar', 'Zikirlerin okunuşu', 'Adhkar transliteration', 'النطق اللاتيني للأذكار'],
+  ['Hors connexion', 'Çevrimdışı', 'Offline', 'دون اتصال'], ['Coran et tafsirs à télécharger', 'İndirilecek Kur’an ve tefsirler', 'Quran and tafsirs to download', 'القرآن والتفاسير للتنزيل'], ['Tes réglages et ton suivi restent sur cet appareil.', 'Ayarların ve takibin bu cihazda kalır.', 'Your settings and tracking stay on this device.', 'تبقى إعداداتك ومتابعتك على هذا الجهاز.'],
+  ['Effacer la reprise', 'Kaldığın yeri sil', 'Clear reading place', 'مسح موضع القراءة'], ['Reprise effacée. Elle reviendra à ta prochaine lecture.', 'Kaldığın yer silindi. Bir sonraki okumanda yeniden görünür.', 'Reading place cleared. It will come back the next time you read.', 'مُسح الموضع، وسيعود عند قراءتك القادمة.'],
+  ['Mes lectures', 'Okumalarım', 'My reading', 'قراءاتي'], ['Les sourates', 'Sureler', 'The surahs', 'السور'],
+  ['Aller plus loin', 'Daha fazlası', 'Go further', 'المزيد'], ['Les règles', 'Kurallar', 'The rules', 'الأحكام'], ['Les couleurs du Coran', 'Kur’an’daki renkler', 'The colours in the Quran', 'ألوان المصحف'], ['Touche une couleur pour lire sa règle.', 'Kuralını okumak için bir renge dokun.', 'Tap a colour to read its rule.', 'المس لونًا لقراءة حكمه.'], ['Lecture de Hafs d’après ‘Asim.', 'Âsım’dan Hafs rivayeti.', 'Reading of Hafs from ‘Asim.', 'رواية حفص عن عاصم.'],
+
+  // Carte
+  ['Agrandir la carte', 'Haritayı büyüt', 'Expand the map', 'تكبير الخريطة'], ['Réduire la carte', 'Haritayı küçült', 'Shrink the map', 'تصغير الخريطة'], ['Deux doigts pour bouger la carte', 'Haritayı iki parmakla kaydır', 'Use two fingers to move the map', 'استخدم إصبعين لتحريك الخريطة'], ['Ctrl + molette pour zoomer', 'Yakınlaştırmak için Ctrl + tekerlek', 'Ctrl + scroll to zoom', 'Ctrl + العجلة للتكبير'], ['⌘ + molette pour zoomer', 'Yakınlaştırmak için ⌘ + tekerlek', '⌘ + scroll to zoom', '⌘ + العجلة للتكبير'],
+
+  // Boussole
+  ['Recalibrer', 'Yeniden ayarla', 'Recalibrate', 'إعادة المعايرة'], ['Recalibrer la boussole', 'Pusulayı yeniden ayarla', 'Recalibrate the compass', 'إعادة معايرة البوصلة'],
+  ['Précision faible : recalibre la boussole.', 'Hassasiyet düşük: pusulayı yeniden ayarla.', 'Low accuracy: recalibrate the compass.', 'الدقة ضعيفة: أعد معايرة البوصلة.'], ['Précision moyenne.', 'Orta hassasiyet.', 'Medium accuracy.', 'دقة متوسطة.'], ['Bonne précision.', 'İyi hassasiyet.', 'Good accuracy.', 'دقة جيدة.'],
+  ['Continue le mouvement…', 'Harekete devam et…', 'Keep moving…', 'واصل الحركة…'], ['Presque bon, encore un peu.', 'Neredeyse tamam, biraz daha.', 'Almost there, a little more.', 'اقتربت، قليلًا بعد.'], ['La boussole est bien réglée.', 'Pusula iyi ayarlandı.', 'The compass is well calibrated.', 'البوصلة مضبوطة جيدًا.'],
+  ['Téléphone qui dessine un huit dans l’air', 'Havada sekiz çizen telefon', 'Phone drawing a figure eight in the air', 'هاتف يرسم الرقم 8 في الهواء'],
+  ['Tiens le téléphone devant toi et dessine un grand « 8 » dans l’air, trois ou quatre fois, en tournant le poignet.', 'Telefonu önünde tut, bileğini çevirerek havada üç dört kez büyük bir “8” çiz.', 'Hold the phone in front of you and draw a large “8” in the air three or four times, turning your wrist.', 'أمسك الهاتف أمامك وارسم رقم «8» كبيرًا في الهواء ثلاث أو أربع مرات مع تدوير المعصم.'],
+  ['Éloigne-toi du métal, d’une voiture, d’un ordinateur ou d’une coque aimantée : ils trompent la boussole.', 'Metalden, arabadan, bilgisayardan ve mıknatıslı kılıftan uzaklaş: pusulayı yanıltırlar.', 'Move away from metal, cars, computers and magnetic cases: they mislead the compass.', 'ابتعد عن المعادن والسيارات والحواسيب والأغطية المغناطيسية فهي تضلل البوصلة.'],
+  ['Tiens le téléphone à plat, loin du métal, des aimants et d’une coque aimantée.', 'Telefonu düz tut; metal, mıknatıs ve mıknatıslı kılıftan uzak dur.', 'Hold the phone flat, away from metal, magnets and magnetic cases.', 'أمسك الهاتف أفقيًا بعيدًا عن المعادن والمغناطيس والأغطية المغناطيسية.'],
+
+  // Calendrier détaillé
+  ['Date ou pratique discutée', 'Tarihi veya uygulaması tartışmalı', 'Date or practice debated', 'تاريخ أو ممارسة محل خلاف'], ['D’où ça vient', 'Nereden geliyor', 'Where it comes from', 'أصله'], ['Ce que l’on fait', 'Ne yapılır', 'What is done', 'ما يُفعل فيه'], ['Rien de particulier ce jour-là.', 'Bu günde özel bir şey yok.', 'Nothing special on this day.', 'لا شيء خاصًا في هذا اليوم.'],
+  ['En ce moment', 'Şu anda', 'Now', 'الآن'], ['Chaque semaine', 'Her hafta', 'Every week', 'كل أسبوع'], ['Touche une ligne pour savoir pourquoi et comment.', 'Nedenini ve nasılını öğrenmek için bir satıra dokun.', 'Tap a line to learn why and how.', 'المس سطرًا لمعرفة السبب والكيفية.'], ['On ne jeûne pas ces jours-là.', 'Bu günlerde oruç tutulmaz.', 'There is no fasting on these days.', 'لا صيام في هذه الأيام.'], ['Dates connues, parfois discutées.', 'Bilinen, bazen tartışılan tarihler.', 'Well-known dates, sometimes debated.', 'تواريخ معروفة، بعضها محل خلاف.'],
+  ['Calendrier calculé (Umm al-Qura). Selon l’observation de la lune dans ton pays, les dates peuvent changer d’un jour. Textes à faire relire par une personne de science.', 'Hesaplanmış takvim (Ümmü’l-Kurâ). Ülkendeki hilâl gözlemine göre tarihler bir gün değişebilir. Metinler bir ilim ehli tarafından gözden geçirilmelidir.', 'Calculated calendar (Umm al-Qura). Depending on moon sighting in your country, dates may shift by a day. These texts still need review by a person of knowledge.', 'تقويم محسوب (أم القرى). قد تختلف التواريخ يومًا بحسب رؤية الهلال في بلدك. النصوص بحاجة إلى مراجعة من أهل العلم.'],
+
+  // Jeûne
+  ['Année précédente', 'Önceki yıl', 'Previous year', 'السنة السابقة'], ['Année suivante', 'Sonraki yıl', 'Next year', 'السنة التالية'], ['Ajoute-les et coche-les au fur et à mesure', 'Ekle ve tuttukça işaretle', 'Add them and tick them off as you go', 'أضفها وعلّم عليها تباعًا'], ['Rien à rattraper', 'Kaza orucu yok', 'Nothing to make up', 'لا قضاء عليك'], ['Coche un jour quand tu l’as jeûné.', 'Tuttuğun günü işaretle.', 'Tick a day once you have fasted it.', 'علّم على اليوم بعد صيامه.'],
+  ['Ajouter des jours', 'Gün ekle', 'Add days', 'إضافة أيام'], ['Nombre de jours', 'Gün sayısı', 'Number of days', 'عدد الأيام'], ['Déjà rattrapés', 'Tutulanlar', 'Already made up', 'ما قُضي'], ['Retirer ce jour', 'Bu günü kaldır', 'Remove this day', 'إزالة هذا اليوم'], ['jours restants', 'gün kaldı', 'days left', 'يومًا متبقيًا'],
+  ['Mes prières', 'Namazlarım', 'My prayers', 'صلواتي'], ['Prières faites', 'Kılınan namazlar', 'Prayers done', 'الصلوات المؤداة'], ['Ouvre Sakina pour mettre à jour.', 'Güncellemek için Sakina’yı aç.', 'Open Sakina to update.', 'افتح سكينة للتحديث.'],
+  ['Ce que je possède', 'Sahip olduklarım', 'What I own', 'ما أملكه'], ['Le seuil à partir duquel la zakat est due.', 'Zekâtın gerekli olduğu alt sınır.', 'The threshold from which zakat is due.', 'الحد الذي تجب الزكاة عنده.'],
+
+  // Al-Kahf
+  ['Après la prière du Maghrib', 'Akşam namazından sonra', 'After the Maghrib prayer', 'بعد صلاة المغرب'], ['Après la prière du Fajr', 'Sabah namazından sonra', 'After the Fajr prayer', 'بعد صلاة الفجر'], ['Après le Maghrib le jeudi, après le Fajr le vendredi', 'Perşembe akşamdan, cuma sabahtan sonra', 'After Maghrib on Thursday, after Fajr on Friday', 'بعد المغرب يوم الخميس وبعد الفجر يوم الجمعة'], ['Quand te prévenir', 'Ne zaman hatırlatılsın', 'When to remind you', 'متى يصلك التذكير'], ['tout de suite', 'hemen', 'right away', 'فورًا'],
 ];
 
 const S = (n) => `$${n}`;
 
 /** Phrases à trous : [modèle, turc (ou null si déjà dans tr.js), anglais, arabe] */
 export const PATTERNS = [
+  [/^(\d+) jours cochés sur (\d+)$/, `${S(2)} günden ${S(1)} işaretli`, `${S(1)} of ${S(2)} days ticked`, `${S(1)} من ${S(2)} يومًا`],
+  [/^(\d+) jours? à jeûner$/, `Tutulacak ${S(1)} gün`, `Days to fast: ${S(1)}`, `أيام للصيام: ${S(1)}`],
+  [/^Ramadan (\d+), jour (\d+)$/, `Ramazan ${S(1)}, ${S(2)}. gün`, `Ramadan ${S(1)}, day ${S(2)}`, `رمضان ${S(1)}، اليوم ${S(2)}`],
+  [/^Ramadan (\d+)$/, `Ramazan ${S(1)}`, `Ramadan ${S(1)}`, `رمضان ${S(1)}`],
+  [/^Jour (\d+)$/, `${S(1)}. gün`, `Day ${S(1)}`, `اليوم ${S(1)}`],
+  [/^Rattrapé le (.+)$/, `${S(1)} tarihinde tutuldu`, `Made up on ${S(1)}`, `قُضي في ${S(1)}`],
+  [/^Jours non cochés du Ramadan (\d+) : (\d+)$/, `Ramazan ${S(1)}, işaretlenmeyen günler: ${S(2)}`, `Unticked days of Ramadan ${S(1)}: ${S(2)}`, `أيام رمضان ${S(1)} غير المعلّمة: ${S(2)}`],
+  [/^(.+) à ([\d:]+), rappel à ([\d:]+)$/, `${S(1)} ${S(2)}, hatırlatma ${S(3)}`, `${S(1)} at ${S(2)}, reminder at ${S(3)}`, `${S(1)} ${S(2)}، التذكير ${S(3)}`],
   [/^dans (\d+) h (\d+)$/, null, `in ${S(1)} h ${S(2)}`, `بعد ${S(1)} س ${S(2)} د`],
   [/^dans (\d+) min$/, null, `in ${S(1)} min`, `بعد ${S(1)} د`],
   [/^(.+) dans (\d+) min$/, null, `${S(1)} in ${S(2)} min`, `${S(1)} بعد ${S(2)} د`],

@@ -43,6 +43,10 @@ const ICONS = {
   tajwid: 'M4 20l4.500-1 10-10a2.100 2.100 0 0 0-3-3l-10 10L4 20zM13.500 8l3 3M14 20h6',
   tafsir: 'M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500M4 16v3.500h16V16',
   close: 'M6 6l12 12M18 6L6 18',
+  gear: 'M4 7h9M17 7h3M15 4.500v5M4 17h3M11 17h9M9 14.500v5',
+  expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
+  flag: 'M6 21V4M6 5h11l-2.500 4L17 13H6',
+  book: 'M5 5.500A2.500 2.500 0 0 1 7.500 3H19v18H7.500A2.500 2.500 0 0 1 5 18.500zM5 18.500A2.500 2.500 0 0 1 7.500 16H19',
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   bell: 'M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20.500a2.200 2.200 0 0 0 4 0',
@@ -66,19 +70,62 @@ export function icon(name) {
 
 export const ar = (text, cls = '') => h('span', { lang: 'ar', dir: 'rtl', class: `ar ${cls}` }, text);
 
+/** En-tête d'une rubrique : titre, éléments propres à la page, puis accès aux réglages. */
+export const mainHead = (title, ...extra) => h('header', { class: 'page-head' }, h('h1', {}, title),
+  h('div', { class: 'head-actions' }, ...extra, h('a', { class: 'icon-btn round', href: '#/reglages', 'aria-label': 'Réglages' }, icon('gear'))));
+
+/** Retour : vers la page d'où l'on vient (voir app.js), sinon vers `back`. */
+export const backLink = (back, label = 'Retour') => h('a', { class: 'icon-btn round back', href: back, 'data-back': '', 'aria-label': label }, icon('back'));
+
+/** En-tête d'une page secondaire. */
+export const subHead = (title, back) => h('header', { class: 'page-head sub' }, backLink(back), h('h1', {}, title));
+
+/** Partie d'une page, avec un titre qui la sépare nettement de la précédente. */
+export const part = (title, hint, ...content) => h('section', { class: 'part' },
+  h('header', { class: 'part-head' }, h('h2', {}, title), hint && h('p', { class: 'muted' }, hint)), ...content);
+
+/** Sommaire : une ligne par page. rows = [{ href, icon, title, detail, count }] */
+export const menu = (rows) => h('ul', { class: 'menu' }, rows.map((r) => h('li', {}, h('a', { href: r.href },
+  r.icon && h('span', { class: 'menu-icon' }, icon(r.icon)),
+  h('span', { class: 'menu-text' }, h('strong', {}, r.title), r.detail && h('span', { class: 'muted' }, r.detail)),
+  r.count != null && h('span', { class: 'muted num' }, String(r.count)), icon('next')))));
+
+// Dernière place du curseur de chaque sélecteur : si la page se redessine, il glisse depuis là.
+const thumbs = new Map();
+
 /** Sélecteur segmenté : options = [[valeur, libellé], …] */
 export function segmented(label, options, current, onpick) {
-  const group = h('div', { class: 'segmented', role: 'group', 'aria-label': label });
-  for (const [value, text] of options) {
-    group.append(h('button', {
-      type: 'button',
-      'aria-pressed': String(value === current),
-      onclick: (e) => {
-        for (const b of group.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
-        onpick(value);
-      },
-    }, text));
-  }
+  const thumb = h('span', { class: 'seg-thumb', 'aria-hidden': 'true' });
+  const group = h('div', { class: 'segmented', role: 'group', 'aria-label': label }, thumb);
+  const place = (smooth) => {
+    const on = group.querySelector('[aria-pressed="true"]');
+    thumb.style.opacity = on ? 1 : 0;
+    if (!on?.offsetWidth) return;
+    const put = (x, w) => { thumb.style.transform = `translateX(${x}px)`; thumb.style.width = `${w}px`; };
+    const before = thumbs.get(label);
+    if (!smooth) {
+      thumb.style.transition = 'none';
+      if (before && Date.now() - before.at < 500 && before.n === options.length) { put(before.x, before.w); thumb.offsetWidth; thumb.style.transition = ''; } // eslint-disable-line
+    } else thumb.style.transition = '';
+    put(on.offsetLeft, on.offsetWidth);
+    thumbs.set(label, { x: on.offsetLeft, w: on.offsetWidth, n: options.length, at: smooth ? Date.now() : before?.at || 0 });
+  };
+  const buttons = options.map(([value, text]) => h('button', {
+    type: 'button',
+    'aria-pressed': String(value === current),
+    onclick: (e) => {
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+      const from = thumbs.get(label);
+      if (from) from.at = Date.now();
+      place(true);
+      if (from) thumbs.set(label, { ...from, at: Date.now() });
+      onpick(value);
+      if (group.isConnected) place(true);
+    },
+  }, text));
+  group.append(...buttons);
+  let first = true;
+  new ResizeObserver(() => { place(!first && Date.now() - (thumbs.get(label)?.at || 0) < 400); first = false; }).observe(group);
   return group;
 }
 
@@ -96,26 +143,88 @@ const panel = document.getElementById('panel');
 const scrim = document.getElementById('scrim');
 let opener = null;
 
+const CLOSE_MS = 240;
+let closing = 0;
+
 /** Feuille en bas sur iPhone, volet à droite sur iPad. */
 export function openPanel(title, ...content) {
-  if (panel.hidden) opener = document.activeElement;
+  const wasOpen = !panel.hidden && !closing;
+  clearTimeout(closing);
+  closing = 0;
+  if (!wasOpen) opener = document.activeElement;
+  panel.style.transform = '';
+  panel.classList.remove('closing');
+  scrim.classList.remove('closing');
   panel.replaceChildren(
     h('header', { class: 'panel-head' },
       h('h2', { id: 'panel-title', tabindex: '-1' }, title),
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Fermer', onclick: closePanel }, icon('close'))),
-    h('div', { class: 'panel-body' }, ...content));
+      h('button', { type: 'button', class: 'icon-btn round', 'aria-label': 'Fermer', onclick: closePanel }, icon('close'))),
+    h('div', { class: wasOpen ? 'panel-body swap' : 'panel-body' }, ...content));
+  panel.scrollTop = 0;
   panel.hidden = scrim.hidden = false;
   document.body.classList.add('panel-open');
   panel.querySelector('h2').focus({ preventScroll: true });
 }
 
 export function closePanel() {
-  if (panel.hidden) return;
-  panel.hidden = scrim.hidden = true;
-  panel.replaceChildren();
+  if (panel.hidden || closing) return;
+  panel.classList.add('closing');
+  scrim.classList.add('closing');
   document.body.classList.remove('panel-open');
+  closing = setTimeout(() => {
+    closing = 0;
+    panel.hidden = scrim.hidden = true;
+    panel.classList.remove('closing');
+    scrim.classList.remove('closing');
+    panel.style.transform = '';
+    panel.replaceChildren();
+  }, CLOSE_MS);
   if (opener?.isConnected) opener.focus({ preventScroll: true });
 }
+
+// Tirer la feuille vers le bas, par son en-tête, la ferme.
+let drag = null;
+panel.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.panel-head') || e.target.closest('button') || innerWidth >= 700) return;
+  drag = { y: e.clientY, at: Date.now(), by: 0 };
+  panel.setPointerCapture(e.pointerId);
+  panel.classList.add('dragging');
+});
+panel.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  drag.by = Math.max(0, e.clientY - drag.y);
+  panel.style.transform = `translateY(${drag.by}px)`;
+});
+const drop = () => {
+  if (!drag) return;
+  const { by, at } = drag;
+  drag = null;
+  panel.classList.remove('dragging');
+  if (by > 110 || (by > 30 && by / (Date.now() - at) > 0.5)) closePanel(); else panel.style.transform = '';
+};
+panel.addEventListener('pointerup', drop);
+panel.addEventListener('pointercancel', drop);
+
+// Encadrés dépliables : la hauteur s'anime au lieu de sauter.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+document.addEventListener('click', (e) => {
+  const summary = e.target.closest?.('summary');
+  const box = summary?.parentElement;
+  if (!box || calm.matches || e.defaultPrevented) return;
+  e.preventDefault();
+  if (box.dataset.moving) return;
+  const from = box.offsetHeight;
+  const opening = !box.open;
+  const css = getComputedStyle(box);
+  const shut = summary.offsetHeight + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + parseFloat(css.borderTopWidth) + parseFloat(css.borderBottomWidth);
+  box.dataset.moving = opening ? 'open' : 'close';
+  const run = () => {
+    box.style.overflow = 'hidden';
+    const move = box.animate({ height: [`${from}px`, `${opening ? box.offsetHeight : shut}px`] }, { duration: 260, easing: 'cubic-bezier(0.22, 0.8, 0.26, 1)' });
+    move.onfinish = move.oncancel = () => { if (!opening) box.open = false; box.style.overflow = ''; delete box.dataset.moving; };
+  };
+  if (opening) { box.open = true; requestAnimationFrame(() => requestAnimationFrame(run)); } else run();
+});
 
 scrim.addEventListener('click', closePanel);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });

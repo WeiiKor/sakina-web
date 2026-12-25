@@ -1,12 +1,12 @@
 // Rubrique Prière : toutes les prières, leur statut et leurs preuves.
 
-import { h, icon, fold } from './ui.js';
+import { h, icon, fold, mainHead, subHead, menu } from './ui.js';
 import { LANG } from './i18n.js';
 import { getSurah, surahs } from './quran.js';
 import { SECTIONS, STATUS, COLLECTIONS, GRADES } from './salat.js';
 
 const COLUMN = { fr: 0, tr: 1, en: 2, ar: 3 }[LANG];
-const L = (texts) => texts?.[COLUMN];
+export const L = (texts) => texts?.[COLUMN];
 
 /** Verset : texte arabe et sens, lus dans le Coran de l'app. */
 async function verseProof(box, ref) {
@@ -30,7 +30,7 @@ function hadithProof({ h: texts, s: [book, number], g }) {
     h('p', { class: g === 'weak' || g === 'disputed' ? 'proof-ref doubtful' : 'proof-ref' }, `${L(COLLECTIONS[book])} ${number} · ${L(GRADES[g])}`));
 }
 
-function proofs(list) {
+export function proofList(list) {
   const content = h('div', { class: 'proofs' });
   return h('details', {
     class: 'proof-box',
@@ -51,27 +51,45 @@ const card = (c) => h('article', { class: 'card salat' },
   h('span', { class: `status ${c.st}` }, L(STATUS[c.st])),
   h('p', {}, L(c.w)),
   c.link && h('a', { href: c.link }, 'Voir l’invocation'),
-  c.p && proofs(c.p));
+  c.p && proofList(c.p));
 
-export function renderSalat(root) {
+const NOTE = 'Les numéros, textes arabes et degrés des hadiths ont été contrôlés dans une base de hadiths. Les traductions en rendent le sens et n’ont pas été relues par un enseignant. Pour ta pratique, suis ton école et une personne de science.';
+const SYMBOLS = { fard: 'rug', cases: 'route', rawatib: 'repeat', night: 'moon', day: 'sun', special: 'star', sujud: 'prayer', forbidden: 'close' };
+const names = (s) => s.cards.map((c) => L(c.n).replace(/ \(.*\)$/, '')).join(', ');
+
+/** Une famille de prières, sur sa propre page. */
+function sectionPage(root, section) {
+  const jump = section.cards.length > 3 && h('ul', { class: 'chips' }, section.cards.map((c) => h('li', {}, h('button', {
+    type: 'button', class: 'chip', onclick: () => document.getElementById(`salat-${c.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  }, L(c.n).replace(/ \(.*\)$/, '')))));
+  root.append(...[
+    subHead(L(section.name), '#/priere'),
+    section.intro && h('p', { class: 'lead' }, L(section.intro)),
+    section.proofs && h('div', { class: 'card salat general' }, proofList(section.proofs)),
+    jump,
+    h('div', { class: 'rules' }, section.cards.map((c) => { const box = card(c); box.id = `salat-${c.id}`; return box; })),
+    h('p', { class: 'muted note' }, NOTE),
+  ].filter(Boolean));
+}
+
+export function renderSalat(root, [id] = []) {
+  const section = SECTIONS.find((s) => s.id === id);
+  if (section) { sectionPage(root, section); return; }
+
   const list = h('div', {});
   const draw = (query = '') => {
     const q = fold(query);
-    const shown = SECTIONS.map((s) => {
-      const cards = s.cards.filter((c) => !q || [L(c.n), L(c.w), L(STATUS[c.st]), c.n[3]].some((x) => fold(x).includes(q)));
-      if (q && !cards.length) return null;
-      return h('section', { class: 'salat-section', id: `salat-${s.id}` }, h('h2', {}, L(s.name)),
-        !q && s.intro && h('p', { class: 'muted' }, L(s.intro)),
-        !q && s.proofs && h('div', { class: 'card salat' }, proofs(s.proofs)),
-        cards.length > 0 && h('div', { class: 'rules' }, cards.map(card)));
-    }).filter(Boolean);
-    list.replaceChildren(...(shown.length ? shown : [h('p', { class: 'state' }, `Aucune prière pour « ${query} ».`)]));
+    if (!q) {
+      list.replaceChildren(menu(SECTIONS.map((s) => ({ href: `#/priere/${s.id}`, icon: SYMBOLS[s.id], title: L(s.name), detail: names(s) || null, count: s.cards.length || null }))));
+      return;
+    }
+    const found = SECTIONS.flatMap((s) => s.cards).filter((c) => [L(c.n), L(c.w), L(STATUS[c.st]), c.n[3]].some((x) => fold(x).includes(q)));
+    list.replaceChildren(found.length ? h('div', { class: 'rules' }, found.map(card)) : h('p', { class: 'state' }, `Aucune prière pour « ${query} ».`));
   };
   root.append(
-    h('header', { class: 'page-head' }, h('h1', {}, 'Prière')),
-    h('div', { class: 'legend' }, SECTIONS.map((s) => h('button', { type: 'button', onclick: () => document.getElementById(`salat-${s.id}`)?.scrollIntoView({ behavior: 'smooth' }) }, L(s.name)))),
-    h('input', { type: 'search', class: 'field', placeholder: 'Chercher une prière', 'aria-label': 'Chercher une prière', oninput: (e) => draw(e.target.value) }),
+    mainHead('Prière'),
+    h('input', { type: 'search', class: 'field search', placeholder: 'Chercher une prière', 'aria-label': 'Chercher une prière', oninput: (e) => draw(e.target.value) }),
     list,
-    h('p', { class: 'muted note' }, 'Les numéros, textes arabes et degrés des hadiths ont été contrôlés dans une base de hadiths. Les traductions en rendent le sens et n’ont pas été relues par un enseignant. Pour ta pratique, suis ton école et une personne de science.'));
+    h('p', { class: 'muted note' }, NOTE));
   draw();
 }

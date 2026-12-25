@@ -1,8 +1,8 @@
-import { h, svg, ar, icon, segmented, openPanel, closePanel, loading, failure, toast, applyTheme } from './ui.js';
+import { h, svg, ar, icon, segmented, openPanel, closePanel, loading, failure, toast, mainHead, part } from './ui.js';
 import { settings, save } from './store.js';
-import { LANG, LANGUAGES, LOCALE, t } from './i18n.js';
+import { LOCALE, t } from './i18n.js';
 import { isTool, renderTool, prayerTools } from './tools-view.js';
-import { DEFAULT_TAFSIR } from './tafsir.js';
+import { languageList } from './settings-view.js';
 import {
   PRAYERS, METHODS, sunAltitude, dateIn, addDays, localToMs, clock,
 } from './prayer-times.js';
@@ -94,7 +94,7 @@ export function placePicker(onpick) {
 
 const labelled = (text, control, hint) => h('label', { class: 'setting' }, h('span', {}, text, hint && h('small', { class: 'muted' }, hint)), control);
 
-function openMethod(refresh) {
+export function openMethod(refresh) {
   const angle = (key, text) => labelled(text, h('input', {
     type: 'number', class: 'field short', min: 8, max: 22, step: 0.5, inputmode: 'decimal', value: settings.custom[key],
     onchange: (e) => {
@@ -223,19 +223,6 @@ function openMosquePicker(refresh) {
 
 /* ---------- Écran ---------- */
 
-function languagePicker() {
-  const select = h('select', {
-    class: 'field', 'aria-label': 'Langue',
-    onchange: (e) => {
-      const lang = e.target.value;
-      save({ lang, tafsir: DEFAULT_TAFSIR[lang], tajwidLang: lang === 'ar' ? 'ar' : 'fr' });
-      location.reload();
-    },
-  }, LANGUAGES.map(([id, name]) => h('option', { value: id }, name)));
-  select.value = LANG;
-  return select;
-}
-
 export function renderPrayer(root, [tool] = []) {
   if (isTool(tool)) return renderTool(root, tool);
   let offset = 0;
@@ -244,13 +231,14 @@ export function renderPrayer(root, [tool] = []) {
 
   const dayKey = () => JSON.stringify(today());
 
-  const draw = () => {
+  const draw = (step = 0) => {
     if (!settings.place) {
       root.replaceChildren(
-        h('header', { class: 'page-head' }, h('h1', {}, 'Horaires')),
+        mainHead('Horaires'),
         h('div', { class: 'welcome stack' },
+          languageList(),
           h('p', {}, 'Les horaires dépendent de l’endroit où tu te trouves. Ta position reste sur cet appareil ; elle ne sert en ligne qu’à trouver le nom de ta ville et les mosquées voisines.'),
-          placePicker(draw)));
+          placePicker(() => draw())));
       return;
     }
 
@@ -275,7 +263,7 @@ export function renderPrayer(root, [tool] = []) {
       return h('tr', { class: [p.info && 'info', isNext && 'next'].filter(Boolean).join(' '), 'aria-current': isNext ? 'time' : null },
         h('th', { scope: 'row' }, h('span', {}, p.fr, jumua && h('small', { class: 'muted' }, 'Jumu‘a à la mosquée')), ar(p.ar, 'muted')),
         h('td', { class: atMosque && !fromMosque ? 'num fallback' : 'num' }, clock(fromMosque || times.calc[p.id], place.tz)),
-        h('td', { class: 'bell-cell' }, !p.info && bellButton(p, draw)));
+        h('td', { class: 'bell-cell' }, !p.info && bellButton(p, () => draw())));
     });
 
     const missing = atMosque && DAILY_PRAYERS.some((p) => !times.mosque[p.id]);
@@ -284,35 +272,30 @@ export function renderPrayer(root, [tool] = []) {
     const method = METHODS[settings.method];
 
     root.replaceChildren(
-      h('header', { class: 'page-head' },
-        h('h1', {}, 'Horaires'),
+      mainHead('Horaires',
         h('button', { type: 'button', class: 'place', onclick: () => openPanel('Changer de lieu', placePicker(() => { closePanel(); draw(); })) }, icon('pin'), place.name)),
       zakatCard(),
       h('div', { class: 'prayer-grid' },
         sky,
         h('div', { class: 'stack' },
-          segmented('Source des horaires', [['calc', 'Calcul'], ['mosque', 'Mosquée']], source, (v) => { save({ source: v }); draw(); if (v !== 'calc' && !settings.mosque) openMosquePicker(draw); }),
+          segmented('Source des horaires', [['calc', 'Calcul'], ['mosque', 'Mosquée']], source, (v) => { save({ source: v }); draw(); if (v !== 'calc' && !settings.mosque) openMosquePicker(() => draw()); }),
           h('div', { class: 'day-nav' },
-            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Jour précédent', onclick: () => { offset--; draw(); } }, icon('back')),
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Jour précédent', onclick: () => { offset--; draw(-1); } }, icon('back')),
             h('button', { type: 'button', class: 'day', title: 'Revenir à aujourd’hui', onclick: () => { offset = 0; draw(); } },
               h('strong', {}, formatDate(date, LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })),
               h('span', { class: 'muted' }, formatDate(date, LOCALE, { calendar: 'islamic-umalqura', day: 'numeric', month: 'long', year: 'numeric' }))),
-            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Jour suivant', onclick: () => { offset++; draw(); } }, icon('next'))),
-          h('table', { class: 'times' },
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Jour suivant', onclick: () => { offset++; draw(1); } }, icon('next'))),
+          h('table', { class: `times${step ? ` from-${step > 0 ? 'end' : 'start'}` : ''}` },
             h('tbody', {}, rows)),
           missing && h('p', { class: 'muted note' }, mosque ? 'Les heures en clair sont calculées : ta mosquée n’a pas d’horaire renseigné pour elles.' : 'Choisis ta mosquée ci-dessous. En attendant, les heures affichées sont calculées.'),
           stale && h('p', { class: 'warning' }, `Horaires de la mosquée saisis il y a ${age} jours. Vérifie qu’ils sont toujours à jour.`),
           !times.calc.fajr && h('p', { class: 'warning' }, 'À cette latitude et à cette date, certains horaires ne peuvent pas être calculés. Fie-toi à ta mosquée ou choisis un ajustement pour les nuits courtes.'),
-          prayerTools(),
           h('div', { class: 'links' },
-            !atMosque && h('button', { type: 'button', class: 'link-row', onclick: () => openMethod(draw) },
+            !atMosque && h('button', { type: 'button', class: 'link-row', onclick: () => openMethod(() => draw()) },
               h('span', {}, h('span', { class: 'muted' }, 'Méthode de calcul'), h('strong', {}, method.name)), icon('next')),
-            atMosque && h('button', { type: 'button', class: 'link-row', onclick: () => (mosque ? openMosqueEditor(mosque, draw) : openMosquePicker(draw)) },
-              h('span', {}, h('span', { class: 'muted' }, 'Mosquée'), h('strong', {}, mosque ? mosque.name : 'Choisir une mosquée voisine')), icon('next'))),
-          h('div', { class: 'setting' }, h('span', { class: 'muted' }, 'Langue'),
-            languagePicker()),
-          h('div', { class: 'setting' }, h('span', { class: 'muted' }, 'Apparence'),
-            segmented('Apparence', [['light', 'Beige'], ['dark', 'Marron'], ['auto', 'Auto']], settings.theme, (theme) => { save({ theme }); applyTheme(theme); })))));
+            atMosque && h('button', { type: 'button', class: 'link-row', onclick: () => (mosque ? openMosqueEditor(mosque, () => draw()) : openMosquePicker(() => draw())) },
+              h('span', {}, h('span', { class: 'muted' }, 'Mosquée'), h('strong', {}, mosque ? mosque.name : 'Choisir une mosquée voisine')), icon('next'))))),
+      part('Outils', null, prayerTools()));
   };
 
   // Position enregistrée sans nom (hors ligne, ou depuis la rubrique Mosquées) : on cherche la ville.
