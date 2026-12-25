@@ -1,7 +1,7 @@
 import { h, icon, openPanel, closePanel, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { t } from './i18n.js';
-import { NATIVE, nativeStatus, TEST_SECONDS } from './native.js';
+import { NATIVE, nativeStatus, checkSounds, TEST_SECONDS } from './native.js';
 import { ANDROID } from './android.js';
 import { DAILY_PRAYERS } from './schedule.js';
 import {
@@ -119,7 +119,14 @@ export function openAlert(prayer, refresh) {
         button.disabled = false;
         if (status) showStatus().catch(() => {});
       },
-    }, icon('bellOn'), 'Essayer téléphone verrouillé'), status].filter(Boolean));
+    }, icon('bellOn'), 'Essayer téléphone verrouillé'),
+    !ANDROID && h('button', {
+      type: 'button', class: 'btn',
+      onclick: async () => {
+        stopSound();
+        try { await checkSounds(alertFor(prayer.id)); toast('Trois sons vont se suivre pendant une minute. Garde l’app ouverte.'); } catch { toast('Essai impossible.'); }
+      },
+    }, icon('bellOn'), 'Vérifier le son des notifications'), status].filter(Boolean));
 
   const details = h('div', { class: 'stack', hidden: !alert.on },
     h('section', { class: 'stack' }, h('h3', {}, 'Son'),

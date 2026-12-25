@@ -162,7 +162,8 @@ let again = false;
 let lastPlan = '';
 let retryAt = 0; // un son a manqué : on retentera, mais pas à chaque enregistrement
 
-const TEST_ID = 999;
+const TEST_ID = 999; // de 990 à 999 : essais, jamais comptés avec les vrais rappels
+const isTest = (id) => id >= 990 && id <= 999;
 /** Un numéro stable par rappel : le reprogrammer le remplace, sans moment où il n'existe plus. */
 const withIds = (plan) => {
   const used = new Set();
@@ -182,7 +183,7 @@ async function give(plan) {
   const notifications = plugin('LocalNotifications');
   const wanted = withIds(plan);
   const ids = new Set(wanted.map((x) => x.id));
-  const waiting = async () => (await notifications.getPending()).notifications.map(({ id }) => id).filter((id) => id !== TEST_ID);
+  const waiting = async () => (await notifications.getPending()).notifications.map(({ id }) => id).filter((id) => !isTest(id));
   const stale = (await waiting()).filter((id) => !ids.has(id));
   if (stale.length) await notifications.cancel({ notifications: stale.map((id) => ({ id })) });
   if (!wanted.length) return;
@@ -227,7 +228,7 @@ export async function nativeStatus() {
   const notifications = plugin('LocalNotifications');
   const allowed = (await notifications.checkPermissions()).display === 'granted';
   const { notifications: list } = await notifications.getPending();
-  return { allowed, count: list.filter(({ id }) => id !== TEST_ID).length };
+  return { allowed, count: list.filter(({ id }) => !isTest(id)).length };
 }
 
 export const TEST_SECONDS = 15;
@@ -263,6 +264,15 @@ export async function requestNativePermission(alertFor, sources) {
   const { display } = await plugin('LocalNotifications').requestPermissions();
   if (display === 'granted') syncNotifications(alertFor, sources).catch(() => {});
   return display;
+}
+
+/** Trois notifications de suite, avec leur son même app ouverte : carillon, adhan choisi, son de l'iPhone. */
+export async function checkSounds({ sound }) {
+  await findBundled();
+  const adhan = sound === 'none' || sound === 'chime' ? 'alafasy-1' : sound;
+  const list = [[8, t('Son 1 : carillon'), soundName('chime').sound], [16, t('Son 2 : adhan'), soundName(adhan).sound], [50, t('Son 3 : son de l’iPhone'), 'default']];
+  await plugin('LocalNotifications').schedule({ notifications: list.map(([seconds, title, file], i) => ({
+    id: 990 + i, title, body: 'Sakina', foreground: true, sound: file, schedule: { at: new Date(Date.now() + seconds * 1000), allowWhileIdle: true } })) });
 }
 
 /** Position par iOS : une seule demande d'autorisation, au nom de l'app. */
