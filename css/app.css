@@ -832,3 +832,15 @@ progress::-moz-progress-bar { background: var(--accent); }
 /* Calendrier : une pastille par ligne, de la couleur de la légende */
 .menu:is(.fast, .feast, .date) button::before { content: ''; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--edge); }
 .chips .chip[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+
+/* Hadith du jour */
+.hadith { display: grid; gap: 12px; color: inherit; text-decoration: none; box-shadow: var(--lift); }
+.hadith:active { background: var(--accent-soft); }
+.hadith p { max-width: 65ch; font-size: 1.0625rem; line-height: 1.55; }
+.hadith p.dhikr-ar { font-size: 1.375rem; line-height: 2; }
+.hadith-ref { display: flex; align-items: center; justify-content: space-between; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.hadith-ref .icon { width: 18px; height: 18px; }
+.hadith-full .proof { gap: 16px; padding: 0; background: none; }
+.hadith-full .proof .dhikr-ar { font-size: 1.5rem; line-height: 2.1; }
+.hadith-full .proof p:nth-child(2):not(.proof-ref) { font-size: 1.0625rem; line-height: 1.6; }
+.day-nav .icon-btn:disabled { opacity: 0.3; }

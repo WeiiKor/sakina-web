@@ -13,6 +13,7 @@ import { hijriText, eventsOn, hijriMonth, upcoming, ramadan, qibla, KAABA, zakat
 import { KINDS, EVENTS } from './events.js';
 import { L, proofList } from './salat-view.js';
 import { kaaba, kaabaIcon } from './kaaba.js';
+import { hadithPage } from './hadith-view.js';
 import { startCompass, openCalibration } from './compass.js';
 
 const head = (title, back = '#/prieres') => subHead(title, back);
@@ -453,8 +454,9 @@ const TOOLS = {
   suivi: ['Suivi des prières', 'check', trackerPage],
   zakat: ['Zakat', 'coins', zakatPage],
   rattraper: ['Jours à rattraper', 'check', makeupPage],
+  hadith: ['Hadith du jour', 'book', hadithPage],
 };
-const HIDDEN = ['rattraper']; // ouverte depuis Ramadan
+const HIDDEN = ['rattraper', 'hadith']; // ouvertes depuis Ramadan et l'écran Horaires
 export const isTool = (id) => id in TOOLS;
 export const renderTool = (root, id) => TOOLS[id][2](root);
 export const prayerTools = () => h('div', { class: 'tiles' }, Object.entries(TOOLS).filter(([id]) => !HIDDEN.includes(id)).map(([id, [name, symbol]]) =>

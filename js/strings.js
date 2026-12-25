@@ -196,7 +196,9 @@ export const TR_EN_AR = [
   ['Mois', 'Ay', 'Month', 'الشهر'],
 
   // Réglages, parties et navigation
-  ['Réglages', 'Ayarlar', 'Settings', 'الإعدادات'], ['Retour', 'Geri', 'Back', 'رجوع'], ['Outils', 'Araçlar', 'Tools', 'الأدوات'], ['Lecture', 'Okuma', 'Reading', 'القراءة'], ['Lieu', 'Konum', 'Location', 'المكان'], ['À choisir', 'Seçilmedi', 'Not set', 'لم يُحدد'],
+  ['Réglages', 'Ayarlar', 'Settings', 'الإعدادات'], ['Retour', 'Geri', 'Back', 'رجوع'], ['Outils', 'Araçlar', 'Tools', 'الأدوات'], ['Hadith du jour', 'Günün hadisi', 'Hadith of the day', 'حديث اليوم'],
+  ['Hadiths d’Al-Boukhari et de Mouslim, parfois un extrait. Le texte arabe vient d’une base de hadiths. La traduction en rend le sens et n’a pas été relue par un enseignant.', 'Hadisler Buhârî ve Müslim’dendir, bazen bir bölümü verilir. Arapça metin bir hadis veri tabanından alınmıştır. Çeviri anlamı aktarır, bir hoca tarafından gözden geçirilmemiştir.', 'Hadiths from al-Bukhari and Muslim, sometimes an excerpt. The Arabic text comes from a hadith database. The translation conveys the meaning and has not been reviewed by a teacher.', 'أحاديث من صحيحي البخاري ومسلم، وقد يُذكر جزء من الحديث. النص العربي من قاعدة بيانات للأحاديث.'],
+  ['Lecture', 'Okuma', 'Reading', 'القراءة'], ['Lieu', 'Konum', 'Location', 'المكان'], ['À choisir', 'Seçilmedi', 'Not set', 'لم يُحدد'],
   ['Elle change tous les textes de l’app.', 'Uygulamadaki bütün metinleri değiştirir.', 'It changes all the text in the app.', 'تغيّر جميع نصوص التطبيق.'],
   ['Ce que tu veux voir à côté du texte arabe.', 'Arapça metnin yanında görmek istediklerin.', 'What you want to see next to the Arabic text.', 'ما تريد رؤيته بجانب النص العربي.'],
   ['Explications du tajwid', 'Tecvid açıklamaları', 'Tajweed explanations', 'شرح التجويد'], ['Traduction du Coran', 'Kur’an meali', 'Quran translation', 'ترجمة القرآن'], ['Phonétique du Coran', 'Kur’an okunuşu', 'Quran transliteration', 'النطق اللاتيني للقرآن'], ['Phonétique des adhkar', 'Zikirlerin okunuşu', 'Adhkar transliteration', 'النطق اللاتيني للأذكار'],

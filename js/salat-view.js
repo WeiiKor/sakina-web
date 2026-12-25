@@ -23,7 +23,7 @@ async function verseProof(box, ref) {
   }
 }
 
-function hadithProof({ h: texts, s: [book, number], g }) {
+export function hadithProof({ h: texts, s: [book, number], g }) {
   return h('div', { class: 'proof' },
     h('p', { class: 'dhikr-ar', lang: 'ar', dir: 'rtl' }, texts[3]),
     LANG !== 'ar' && h('p', {}, L(texts)),

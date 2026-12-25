@@ -1,12 +1,12 @@
 // Coquille de l'app : réseau d'abord (mises à jour immédiates), cache en secours hors ligne.
 // Les sourates et les tafsirs ne passent pas ici : ils sont rangés dans IndexedDB (js/store.js).
-const CACHE = 'sakina-v32';
+const CACHE = 'sakina-v33';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/surahs.json', 'data/adhkar.json', 'data/pages.json',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/prayer-times.js', 'js/prayer-view.js',
   'js/mosques.js', 'js/mosques-view.js', 'js/map.js', 'js/quran.js', 'js/quran-view.js', 'js/tajwid-rules.js',
   'js/i18n.js', 'js/tr.js', 'js/tajwid-tr.js', 'js/tajwid-en.js', 'js/strings.js', 'js/recitation.js',
-  'js/progress.js', 'js/revision.js', 'js/kahf.js', 'js/native.js', 'js/android.js', 'js/metals.js', 'js/hawl.js', 'js/salat.js', 'js/salat-view.js', 'js/revision-view.js', 'js/progress-view.js', 'js/calendar.js', 'js/events.js', 'js/compass.js', 'js/widget.js', 'js/sky.js', 'js/kaaba.js', 'js/palette.js', 'js/settings-view.js', 'js/tools-view.js', 'js/phonetic.js', 'js/adhkar-view.js', 'js/schedule.js', 'js/alerts.js', 'js/alerts-view.js', 'js/tajwid-view.js', 'js/tafsir.js', 'js/tafsir-view.js',
+  'js/progress.js', 'js/revision.js', 'js/kahf.js', 'js/native.js', 'js/android.js', 'js/metals.js', 'js/hawl.js', 'js/salat.js', 'js/salat-view.js', 'js/revision-view.js', 'js/progress-view.js', 'js/calendar.js', 'js/events.js', 'js/compass.js', 'js/widget.js', 'js/sky.js', 'js/kaaba.js', 'js/palette.js', 'js/settings-view.js', 'js/tools-view.js', 'js/phonetic.js', 'js/adhkar-view.js', 'js/schedule.js', 'js/hadiths.js', 'js/hadith-view.js', 'js/alerts.js', 'js/alerts-view.js', 'js/tajwid-view.js', 'js/tafsir.js', 'js/tafsir-view.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 const FONTS = [
