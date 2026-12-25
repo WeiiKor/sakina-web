@@ -41,6 +41,10 @@ export function widgetData() {
   };
 }
 
+/** null : inconnu ; true : les widgets lisent les données de l'app ; false : ils calculent seuls. */
+let linked = null;
+export const widgetsLinked = () => linked;
+
 let last = '';
 function push() {
   const data = widgetData();
@@ -48,7 +52,7 @@ function push() {
   const json = JSON.stringify(data);
   if (json === last) return;
   last = json;
-  window.Capacitor.Plugins.Sakina?.setWidget({ json })?.catch(() => { last = ''; });
+  window.Capacitor.Plugins.Sakina?.setWidget({ json })?.then((r) => { linked = Boolean(r.linked); }).catch(() => { last = ''; });
 }
 
 export function startWidgets() {
@@ -60,6 +64,6 @@ export function startWidgets() {
   later();
   // Un widget touché ouvre la page concernée.
   window.Capacitor.Plugins.Sakina?.addListener('open', ({ page }) => {
-    if (/^[a-z/]+$/.test(page || '')) window.location.hash = `#/${page}`;
+    if (/^[a-z0-9/]+$/.test(page || '')) window.location.hash = `#/${page}`;
   });
 }

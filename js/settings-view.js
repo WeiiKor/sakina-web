@@ -6,6 +6,8 @@ import { LANG, LANGUAGES, OWN_NAME } from './i18n.js';
 import { METHODS } from './prayer-times.js';
 import { DEFAULT_TAFSIR } from './tafsir.js';
 import { placePicker, openMethod } from './prayer-view.js';
+import { NATIVE } from './native.js';
+import { widgetsLinked } from './widget.js';
 
 /** Langue de toute l'app : la page se recharge pour que chaque texte change. */
 export function languageList() {
@@ -45,6 +47,11 @@ export function renderSettings(root) {
       toggle('Phonétique du Coran', 'Prononciation approximative, en lettres latines', settings.reader.phonetic, reader('phonetic')),
       toggle('Phonétique des adhkar', null, settings.adhkarPhonetic, (adhkarPhonetic) => save({ adhkarPhonetic })))),
     part('Horaires', null, placeRow),
+    NATIVE && part('Widgets', null, h('div', { class: 'card stack' },
+      h('p', {}, 'Appuie longtemps sur l’écran d’accueil, touche « Modifier », puis « Ajouter un widget », et cherche Sakina.'),
+      h('p', { class: 'muted' }, widgetsLinked()
+        ? 'Tes widgets suivent les réglages et le suivi de l’app.'
+        : 'Si un widget reste vide, ou si ses heures diffèrent de l’app : appuie longtemps dessus, touche « Modifier le widget », puis choisis ta ville et ta méthode de calcul.'))),
     part('Hors connexion', null, menu([{ href: '#/tafsir', icon: 'tafsir', title: 'Coran et tafsirs à télécharger' }])),
     h('p', { class: 'muted note' }, 'Tes réglages et ton suivi restent sur cet appareil.')));
   return null;

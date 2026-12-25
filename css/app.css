@@ -265,6 +265,9 @@ a { color: var(--accent); }
 .resume-icon .icon { width: 22px; height: 22px; margin-inline-start: 2px; }
 .resume > .icon-btn { color: var(--muted); }
 .resume.marked a { background: var(--surface); color: var(--ink); border: 2.5px solid var(--accent); box-shadow: var(--lift); }
+.bookmarks .part { margin-top: 22px; }
+.bookmarks .resume { margin-bottom: 8px; }
+.bookmarks:empty { display: none; }
 .resume.marked .resume-icon { background: var(--accent); color: var(--on-accent); }
 .resume.marked .resume-icon .icon { margin: 0; }
 .resume.marked .icon-next { width: 18px; color: var(--accent); }

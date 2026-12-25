@@ -13,31 +13,44 @@ import { openTafsir } from './tafsir-view.js';
 
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
-const marked = (surah, ayah) => settings.bookmark?.surah === surah && (ayah == null || settings.bookmark.ayah === ayah);
+const marked = (surah, ayah) => settings.bookmarks.some((b) => b.surah === surah && (ayah == null || b.ayah === ayah));
+const unmark = (surah, ayah) => save({ bookmarks: settings.bookmarks.filter((b) => b.surah !== surah || b.ayah !== ayah) });
+const SHOWN = 3; // au-delà, la liste se déplie
 
-/** Signet posé : un toucher ramène au verset. */
-function bookmarkCard(surah, refresh) {
-  const { ayah } = settings.bookmark;
-  const box = h('div', { class: 'resume marked' },
-    h('a', { href: `#/coran/${surah.id}/${ayah}` }, h('span', { class: 'resume-icon' }, icon('bookmarkOn')),
-      h('span', { class: 'menu-text' }, h('strong', {}, 'Mon signet'), h('span', { class: 'muted' }, `${surah.name}, verset ${ayah}`)), icon('next')),
-    h('button', {
-      type: 'button', class: 'icon-btn', 'aria-label': 'Retirer le signet',
-      onclick: () => { save({ bookmark: null }); box.classList.add('leaving'); setTimeout(() => { box.remove(); refresh(); }, 260); toast('Signet retiré.'); },
-    }, icon('close')));
+/** Signets posés, du plus récent au plus ancien. Un toucher ramène au verset. */
+function bookmarkCards(all, refresh) {
+  const box = h('div', { class: 'bookmarks' });
+  let open = false;
+  const card = ({ surah, ayah }) => {
+    const { name } = all[surah - 1];
+    const row = h('div', { class: 'resume marked' },
+      h('a', { href: `#/coran/${surah}/${ayah}` }, h('span', { class: 'resume-icon' }, icon('bookmarkOn')),
+        h('span', { class: 'menu-text' }, h('strong', {}, name), h('span', { class: 'muted' }, `Verset ${ayah}`)), icon('next')),
+      h('button', {
+        type: 'button', class: 'icon-btn', 'aria-label': `Retirer le signet : ${name}, verset ${ayah}`,
+        onclick: () => { unmark(surah, ayah); row.classList.add('leaving'); setTimeout(() => { draw(); refresh(); }, 260); toast('Signet retiré.'); },
+      }, icon('close')));
+    return row;
+  };
+  const draw = () => {
+    const list = settings.bookmarks;
+    box.replaceChildren(...(list.length ? [part(list.length > 1 ? `Mes signets (${list.length})` : 'Mon signet', null,
+      h('div', {}, (open ? list : list.slice(0, SHOWN)).map(card)),
+      list.length > SHOWN && h('button', { type: 'button', class: 'btn quiet', onclick: () => { open = !open; draw(); } }, open ? 'Réduire' : `Voir les ${list.length} signets`))] : []));
+  };
+  draw();
   return box;
 }
 
-/** Bouton sous un verset : pose le signet, le déplace ici, ou le retire. */
+/** Bouton sous un verset : pose un signet, ou le retire. */
 function bookmarkButton(surah, ayah) {
   const button = h('button', {
     type: 'button', class: 'icon-btn mark-btn', 'data-ayah': ayah,
     onclick: () => {
-      const had = settings.bookmark;
       const here = marked(surah.id, ayah);
-      save({ bookmark: here ? null : { surah: surah.id, ayah } });
+      if (here) unmark(surah.id, ayah); else save({ bookmarks: [{ surah: surah.id, ayah }, ...settings.bookmarks] });
       showBookmark(button.closest('.verses'), surah.id);
-      toast(here ? 'Signet retiré.' : had ? 'Signet déplacé ici.' : 'Signet posé. Tu le retrouves en haut de la page Coran.');
+      toast(here ? 'Signet retiré.' : 'Signet posé. Tu le retrouves en haut de la page Coran.');
     },
   });
   return button;
@@ -91,12 +104,11 @@ function surahList(all, current) {
   const drawKahf = () => kahfSlot.replaceChildren(kahfCard(drawKahf));
   drawKahf();
   const last = settings.lastRead && all[settings.lastRead.surah - 1];
-  const kept = settings.bookmark && all[settings.bookmark.surah - 1];
   return h('div', { class: 'surah-list' },
     mainHead('Coran'),
     !current && kahfSlot,
-    kept && !current && bookmarkCard(kept, () => draw(list.parentElement?.querySelector('input')?.value)),
     last && !current && resume(last),
+    !current && bookmarkCards(all, () => draw(list.parentElement?.querySelector('input')?.value)),
     !current && part('Mes lectures', null, quranTools()),
     part('Les sourates', null, h('input', {
       type: 'search', class: 'field search', placeholder: 'Nom ou numéro de sourate', 'aria-label': 'Chercher une sourate',

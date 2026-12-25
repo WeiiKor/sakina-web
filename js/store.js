@@ -40,7 +40,7 @@ const DEFAULTS = {
   tafsir: FIRST_TAFSIR[FIRST_LANG],
   installed: {},          // { [slug]: { bytes, date } }
   lastRead: null,         // { surah, ayah } : suit la lecture toute seule
-  bookmark: null,         // { surah, ayah } : posé à la main, ne bouge que si on le déplace
+  bookmarks: [],          // signets posés à la main, du plus récent au plus ancien : { surah, ayah }
 };
 
 function load() {
@@ -55,6 +55,9 @@ function load() {
       saved.makeup = [...saved.makeup, ...Array.from({ length: saved.qada.fast }, (_, i) => ({ id: `old-${i}`, done: '' }))];
       saved.qada = { ...saved.qada, fast: 0 };
     }
+    // La version 1.2 n'avait qu'un seul signet.
+    if (saved.bookmark) saved.bookmarks = [saved.bookmark, ...saved.bookmarks];
+    delete saved.bookmark;
     saved.reader = { ...DEFAULTS.reader, ...stored.reader };
     return saved;
   } catch {
