@@ -8,7 +8,7 @@ import { clock } from './prayer-times.js';
 import { locate, withCity, distanceKm } from './mosques.js';
 import { hawlSection } from './hawl.js';
 import { CURRENCIES, KARATS, metalPrices } from './metals.js';
-import { eventsOn, hijriMonth, upcoming, ramadan, qibla, KAABA, zakat } from './calendar.js';
+import { hijriText, eventsOn, hijriMonth, upcoming, ramadan, qibla, KAABA, zakat } from './calendar.js';
 import { KINDS, EVENTS } from './events.js';
 import { L, proofList } from './salat-view.js';
 import { startCompass, openCalibration } from './compass.js';
@@ -17,7 +17,6 @@ const head = (title, back = '#/prieres') => subHead(title, back);
 
 const noon = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12); };
 const date = (ms, options) => new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', ...options }).format(ms);
-const hijriDate = (ms, options) => date(ms, { calendar: 'islamic-umalqura', ...options });
 const civil = (ms) => { const d = new Date(ms); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
 const needPlace = () => h('p', { class: 'state' }, 'Choisis d’abord ta ville dans Horaires.');
 
@@ -111,7 +110,7 @@ const openEvent = (event, when) => openPanel(L(event.name), eventDetails(event, 
 
 function openDay(ms) {
   const events = eventsOn(ms);
-  openPanel(hijriDate(ms, { day: 'numeric', month: 'long', year: 'numeric' }),
+  openPanel(hijriText(ms),
     h('p', { class: 'muted' }, date(ms, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
     events.length ? h('ul', { class: 'menu flat' }, events.map((e) => h('li', {}, h('button', { type: 'button', onclick: () => openEvent(e) },
       h('span', { class: `mark ${e.kind}` }), h('span', { class: 'menu-text' }, h('strong', {}, L(e.name)), h('span', { class: 'muted' }, L(e.what))), icon('next')))))
@@ -140,7 +139,7 @@ function calendarPage(root) {
       h('div', { class: 'day-nav' },
         h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mois précédent', onclick: () => { offset--; drawMonth(-1); } }, icon('back')),
         h('button', { type: 'button', class: 'day', onclick: () => { const from = offset; offset = 0; drawMonth(Math.sign(-from)); } },
-          h('strong', {}, hijriDate(days[0].ms, { month: 'long', year: 'numeric' })),
+          h('strong', {}, hijriText(days[0].ms, { day: false })),
           h('span', { class: 'muted' }, `${date(days[0].ms, { day: 'numeric', month: 'short' })} – ${date(days.at(-1).ms, { day: 'numeric', month: 'short', year: 'numeric' })}`)),
         h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mois suivant', onclick: () => { offset++; drawMonth(1); } }, icon('next'))),
       h('div', { class: `month${step ? ` from-${step > 0 ? 'end' : 'start'}` : ''}` },
@@ -311,6 +310,8 @@ function trackerPage(root) {
     return h('td', {}, button);
   };
   count();
+  const refresh = () => { if (summary.isConnected) trackerPage(root); };
+  window.addEventListener('tracker-changed', refresh, { once: true });
   root.replaceChildren(head('Suivi des prières'), h('div', { class: 'two-cols' },
     part('Mes prières', null, h('div', { class: 'card stack' }, summary,
       h('table', { class: 'tracker' },
@@ -319,6 +320,7 @@ function trackerPage(root) {
     part('Prières à rattraper', null, h('div', { class: 'card stack' },
       DAILY_PRAYERS.map((p) => counterRow(p.fr, settings.qada[p.id] || 0, (v) => save({ qada: { ...settings.qada, [p.id]: v } }))),
       h('p', { class: 'muted note' }, 'Ces informations restent sur ton appareil.')))));
+  return () => window.removeEventListener('tracker-changed', refresh);
 }
 
 /* ---------- Zakat ---------- */

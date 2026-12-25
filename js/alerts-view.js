@@ -2,6 +2,7 @@ import { h, icon, openPanel, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { t } from './i18n.js';
 import { NATIVE } from './native.js';
+import { ANDROID } from './android.js';
 import { DAILY_PRAYERS } from './schedule.js';
 import {
   ADHANS, VIBRATIONS, canVibrate, alertFor, saveAlert, askPermission, playSound, stopSound,
@@ -124,7 +125,9 @@ export function openAlert(prayer, refresh) {
           if (on && await askPermission() === 'denied') toast('Les notifications sont bloquées pour cette app. Le son et le bandeau marcheront quand elle est ouverte.');
         },
       })),
-    NATIVE
+    ANDROID
+      ? h('p', { class: 'muted note' }, 'Tu es prévenu même app fermée, avec l’adhan en entier. Touche « Arrêter » dans la notification pour le couper. En mode silencieux, le téléphone reste muet.')
+    : NATIVE
       ? h('p', { class: 'muted note' }, 'Tu reçois la notification même app fermée. L’adhan y dure 29 secondes au plus, limite fixée par Apple : touche-la aussitôt pour l’entendre en entier. En mode silencieux, l’iPhone reste muet.')
       : h('p', { class: 'warning' }, 'Dans cette version web, l’alerte ne se déclenche que si l’app est ouverte à l’écran.'),
     details);

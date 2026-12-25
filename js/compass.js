@@ -2,6 +2,7 @@
 
 import { h, svg, openPanel } from './ui.js';
 import { NATIVE } from './native.js';
+import { androidSensor } from './android.js';
 import { t } from './i18n.js';
 
 const SMOOTH = 0.13;   // secondes : temps de réponse de l'aiguille
@@ -41,7 +42,7 @@ const report = (accuracy) => { accuracyNow = accuracy; listeners.forEach((fn) =>
  * Dans l'app iPhone, iOS fournit le nord vrai ; dans Safari, seulement le nord magnétique.
  */
 export async function startCompass({ onturn, onaccuracy, asked }) {
-  const sensor = NATIVE && window.Capacitor.Plugins.Sakina;
+  const sensor = androidSensor || (NATIVE && window.Capacitor.Plugins.Sakina);
   if (!sensor && typeof DeviceOrientationEvent?.requestPermission === 'function') {
     if (!asked) return { waiting: true };
     try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return { error: 'Accès à la boussole refusé.' }; } catch { return { error: 'Accès à la boussole refusé.' }; }

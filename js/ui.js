@@ -138,6 +138,7 @@ export function applyTheme(theme) {
   const dark = theme === 'dark' || (theme === 'auto' && systemDark.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]').content = dark ? '#1e1712' : '#f4ecdf';
+  window.SakinaAndroid?.setDark(dark);
 }
 export const onSystemTheme = (fn) => systemDark.addEventListener('change', fn);
 

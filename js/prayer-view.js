@@ -9,6 +9,7 @@ import {
 import { DAILY_PRAYERS, today, timesFor, nextPrayer } from './schedule.js';
 import { bellButton } from './alerts-view.js';
 import { zakatCard } from './hawl.js';
+import { hijriText } from './calendar.js';
 import { locate, withCity, UNNAMED, searchCity, nearbyMosques } from './mosques.js';
 
 const STALE_DAYS = 21;
@@ -283,7 +284,7 @@ export function renderPrayer(root, [tool] = []) {
             h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Jour précédent', onclick: () => { offset--; draw(-1); } }, icon('back')),
             h('button', { type: 'button', class: 'day', title: 'Revenir à aujourd’hui', onclick: () => { offset = 0; draw(); } },
               h('strong', {}, formatDate(date, LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })),
-              h('span', { class: 'muted' }, formatDate(date, LOCALE, { calendar: 'islamic-umalqura', day: 'numeric', month: 'long', year: 'numeric' }))),
+              h('span', { class: 'muted' }, hijriText(asUTC(date)))),
             h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Jour suivant', onclick: () => { offset++; draw(1); } }, icon('next'))),
           h('table', { class: `times${step ? ` from-${step > 0 ? 'end' : 'start'}` : ''}` },
             h('tbody', {}, rows)),

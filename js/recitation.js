@@ -2,6 +2,8 @@
 
 import { h, icon, openPanel, toast, segmented } from './ui.js';
 import { settings, save } from './store.js';
+import { ANDROID, onAndroid } from './android.js';
+import { t } from './i18n.js';
 
 export const RECITERS = [
   ['Alafasy_128kbps', 'Mishary Alafasy'],
@@ -38,6 +40,8 @@ function mark() {
 }
 
 function draw() {
+  // Sur Android, l'écoute continue écran éteint grâce à une notification de lecture.
+  ANDROID?.listening(track && !audio.paused ? t(`${track.surah.name}, verset ${track.ayah}`) : '');
   document.body.classList.toggle('has-player', Boolean(track));
   if (!track) { bar?.remove(); bar = null; mark(); return; }
   if (!bar) { bar = h('div', { id: 'player', role: 'region', 'aria-label': 'Écoute du Coran' }); document.body.append(bar); }
@@ -138,3 +142,5 @@ export function openAudioSettings() {
       h('p', { class: 'muted note' }, 'En boucle : le verset se répète jusqu\u2019à ce que tu l\u2019arrêtes ou passes au suivant.')),
     h('p', { class: 'muted note' }, 'L’écoute demande une connexion. Enregistrements : everyayah.com.'));
 }
+
+onAndroid('listen', () => { if (track && !audio.paused) audio.pause(); });

@@ -5,6 +5,7 @@ import { settings, save } from './store.js';
 import { LOCALE, t } from './i18n.js';
 import { locate, nearbyMosques, withCity, distanceKm, UNNAMED } from './mosques.js';
 import { createMap } from './map.js';
+import { ANDROID } from './android.js';
 import { placePicker, openMosqueEditor } from './prayer-view.js';
 
 const RADII = [2, 5, 10, 25, 50];
@@ -14,6 +15,12 @@ const NAV_APPS = {
   google: { name: 'Google Maps', url: (lat, lon) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}` },
   waze: { name: 'Waze', url: (lat, lon) => `https://waze.com/ul?ll=${lat},${lon}&navigate=yes` },
 };
+
+// Plans n'existe pas sur Android.
+if (ANDROID) {
+  delete NAV_APPS.apple;
+  if (settings.navApp === 'apple') settings.navApp = 'google';
+}
 
 const formatKm = (km) => km < 1
   ? `${Math.max(10, Math.round(km * 100) * 10)} m`

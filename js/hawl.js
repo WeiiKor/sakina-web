@@ -3,7 +3,7 @@
 import { h, icon, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { t, LOCALE } from './i18n.js';
-import { hijriYearLater } from './calendar.js';
+import { hijriText, hijriYearLater } from './calendar.js';
 import { dayKey, daysBetween } from './progress.js';
 import { calendarFile, shareCalendar } from './revision.js';
 import { askPermission } from './alerts.js';
@@ -88,7 +88,7 @@ export function hawlSection() {
       due && h('div', {},
         h('p', { class: 'muted' }, 'Zakat due le'),
         h('p', {}, h('strong', {}, show(due.ms))),
-        h('p', { class: 'muted' }, show(due.ms, { calendar: 'islamic-umalqura' })),
+        h('p', { class: 'muted' }, hijriText(due.ms)),
         h('p', {}, inDays(left))),
       due && left <= 0 && h('button', { type: 'button', class: 'btn primary', onclick: () => { paid(); since.value = settings.zakat.since; draw(); } }, icon('check'), 'Zakat versée'),
       due && h('label', { class: 'setting switch' }, h('span', {}, 'Me rappeler', h('small', { class: 'muted' }, '7 jours avant, puis le jour même à 10 h')),

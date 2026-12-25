@@ -1,6 +1,7 @@
 // Calendrier hégirien (Umm al-Qura), qibla et zakat : calculs purs.
 
 import { EVENTS } from './events.js';
+import { LANG } from './i18n.js';
 
 const DAY = 864e5;
 const hijriFormat = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric' });
@@ -13,6 +14,20 @@ export function hijri(ms) {
   const day = { y: p.year, m: p.month, d: p.day };
   known.set(ms, day);
   return day;
+}
+
+// Écrits ici : le moteur web d'Android ne connaît pas ces noms et affiche « juillet » pour Rajab.
+const MONTHS = {
+  fr: ['mouharram', 'safar', 'rabi‘ al-awwal', 'rabi‘ ath-thani', 'joumada al-oula', 'joumada ath-thania', 'rajab', 'cha‘ban', 'ramadan', 'chawwal', 'dhoul-qi‘da', 'dhoul-hijja'],
+  tr: ['Muharrem', 'Safer', 'Rebîülevvel', 'Rebîülâhir', 'Cemâziyelevvel', 'Cemâziyelâhir', 'Receb', 'Şaban', 'Ramazan', 'Şevval', 'Zilkade', 'Zilhicce'],
+  en: ['Muharram', 'Safar', 'Rabi‘ al-Awwal', 'Rabi‘ al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Sha‘ban', 'Ramadan', 'Shawwal', 'Dhul-Qa‘dah', 'Dhul-Hijjah'],
+  ar: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
+}[LANG];
+
+/** « 16 rajab 1448 », avec ou sans le jour et l'année. ms : midi UTC du jour civil. */
+export function hijriText(ms, { day = true, year = true } = {}) {
+  const x = hijri(ms);
+  return [day && x.d, MONTHS[x.m - 1], year && x.y].filter(Boolean).join(' ');
 }
 
 const inside = (e, { m, d }) => !e.weekly && (e.monthly || e.m === m) && d >= e.d && d < e.d + (e.days || 1);

@@ -3,6 +3,7 @@
 import { fetchJSON } from './ui.js';
 import { LANG } from './i18n.js';
 import { NATIVE, nativePosition } from './native.js';
+import { ANDROID, androidPosition } from './android.js';
 
 const CACHE_KEY = 'sakina.mosques-2';
 const CACHE_MS = 7 * 864e5;
@@ -19,6 +20,10 @@ export function locate(maximumAge = 600000) {
       lon: Number(coords.longitude.toFixed(3)),
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
+    if (ANDROID) {
+      androidPosition().then(found, (e) => reject(new Error(e.message === 'refus' ? 'Localisation refusée. Autorise-la dans les réglages de l’appareil.' : 'Position introuvable pour le moment.')));
+      return;
+    }
     if (NATIVE) {
       nativePosition(maximumAge).then(found, () => reject(new Error('Localisation refusée. Autorise-la dans les réglages de l’appareil.')));
       return;

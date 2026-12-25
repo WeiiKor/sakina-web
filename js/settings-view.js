@@ -1,12 +1,13 @@
 // Page Réglages, ouverte depuis l'en-tête de chaque rubrique.
 
-import { h, icon, segmented, subHead, part, applyTheme, openPanel, closePanel, menu } from './ui.js';
+import { h, icon, segmented, subHead, part, applyTheme, openPanel, closePanel, menu, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { LANG, LANGUAGES, OWN_NAME } from './i18n.js';
 import { METHODS } from './prayer-times.js';
 import { DEFAULT_TAFSIR } from './tafsir.js';
 import { placePicker, openMethod } from './prayer-view.js';
 import { NATIVE } from './native.js';
+import { ANDROID } from './android.js';
 import { widgetsLinked } from './widget.js';
 
 /** Langue de toute l'app : la page se recharge pour que chaque texte change. */
@@ -47,7 +48,13 @@ export function renderSettings(root) {
       toggle('Phonétique du Coran', 'Prononciation approximative, en lettres latines', settings.reader.phonetic, reader('phonetic')),
       toggle('Phonétique des adhkar', null, settings.adhkarPhonetic, (adhkarPhonetic) => save({ adhkarPhonetic })))),
     part('Horaires', null, placeRow),
-    NATIVE && widgetsLinked() !== null && part('Widgets', null, h('div', { class: 'card stack' },
+    ANDROID && part('Widgets et montre', null, h('div', { class: 'card stack' },
+      h('p', {}, 'Touche un widget pour l’ajouter à l’écran d’accueil.'),
+      h('div', { class: 'row wrap' }, [['next', 'Prochaine prière'], ['done', 'Prières faites'], ['ramadan', 'Ramadan'], ['dhikr', 'Dhikr'], ['tajwid', 'Tajwid']].map(([id, name]) =>
+        h('button', { type: 'button', class: 'chip', onclick: () => { if (!ANDROID.pinWidget(id)) toast('Appuie longtemps sur l’écran d’accueil, touche « Widgets », puis cherche Sakina.'); } }, name))),
+      h('p', { class: 'muted' }, 'Sur une Galaxy Watch, l’app Sakina reçoit ta ville, tes réglages et ton suivi depuis ce téléphone.'),
+      h('button', { type: 'button', class: 'btn', onclick: () => ANDROID.openAlarmSettings() }, icon('bell'), 'Vérifier les autorisations de l’adhan'))),
+    NATIVE && !ANDROID && widgetsLinked() !== null && part('Widgets', null, h('div', { class: 'card stack' },
       h('p', {}, 'Appuie longtemps sur l’écran d’accueil, touche « Modifier », puis « Ajouter un widget », et cherche Sakina.'),
       h('p', { class: 'muted' }, widgetsLinked()
         ? 'Tes widgets suivent les réglages et le suivi de l’app.'

@@ -10,6 +10,7 @@ import { kahfDue, KAHF_LINK } from './kahf.js';
 import { zakatDue, zakatMessage, ZAKAT_LINK } from './hawl.js';
 import { NATIVE, startNative, requestNativePermission, forgetSound } from './native.js';
 import { clock } from './prayer-times.js';
+import { ANDROID } from './android.js';
 
 const CDN = 'https://cdn.aladhan.com/audio/adhans';
 
@@ -187,6 +188,7 @@ export function dueAlerts(now, done) {
 
 /** Donne une alerte : bandeau, notification, son et vibration. */
 export async function fire({ prayer, alert, kind, at }, showBanner) {
+  if (ANDROID) { ANDROID.tryAlert(prayer.id); return; }
   const reminder = kind === 'reminder';
   const title = t(reminder ? `${prayer.fr} dans ${alert.before} min` : `C’est l’heure de ${prayer.fr}`);
   const time = clock(reminder ? at + alert.before * 60e3 : at, settings.place.tz);
@@ -251,6 +253,7 @@ function remindZakat(showBanner) {
 
 export function startAlerts(showBanner) {
   startNative(alertFor, nativeSounds);
+  if (ANDROID) return; // Android prévient lui-même, app ouverte ou fermée
   const check = () => {
     remindRevision(showBanner);
     remindKahf(showBanner);

@@ -8,8 +8,9 @@ import { kahfWeek, KAHF_LINK } from './kahf.js';
 import { zakatReminders, zakatMessage, ZAKAT_LINK } from './hawl.js';
 import { dayKey } from './progress.js';
 import { t } from './i18n.js';
+import { ANDROID, startAndroid, androidPermission } from './android.js';
 
-export const NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
+export const NATIVE = Boolean(ANDROID || window.Capacitor?.isNativePlatform?.());
 const plugin = (name) => window.Capacitor.Plugins[name];
 
 const MAX = 64;          // iOS ne garde pas plus de notifications en attente par app
@@ -17,6 +18,31 @@ const SOUND_SECONDS = 29; // au-delà de 30 s, iOS joue le son par défaut
 const RATE = 22050;
 
 /* ---------- Ce qu'il faut programmer ---------- */
+
+/** Al-Kahf, sur `weeks` semaines. */
+function kahfReminders(weeks) {
+  if (!settings.place) return [];
+  return Array.from({ length: weeks }, (_, offset) => kahfWeek(offset)).filter((week) => settings.kahf.read !== week.key)
+    .flatMap((week) => ['evening', 'morning'].filter((part) => settings.kahf[part] && week[part]).map((part) => ({
+      at: week[part] + settings.kahf.delay * 60e3, title: t('Lire la sourate Al-Kahf'), body: t(part === 'evening' ? 'C’est la nuit du vendredi' : 'C’est vendredi'), sound: 'chime', link: KAHF_LINK })));
+}
+
+/** Révision du Coran, sur `days` jours. */
+function reviseReminders(days, now) {
+  if (!settings.reviseAt) return [];
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return Array.from({ length: days }, (_, n) => dayKey(now + n * 864e5)).flatMap((key) => {
+    const count = Object.values(settings.known).filter((k) => k.due <= key).length;
+    if (!count) return [];
+    const [y, m, d] = key.split('-').map(Number);
+    return [{ at: localToMs({ y, m, d }, settings.reviseAt, zone), title: t('Réviser le Coran'), body: t(`${count} sourate${count > 1 ? 's' : ''} à réviser aujourd’hui`), sound: 'chime', link: '#/coran/revision' }];
+  });
+}
+
+const zakatNotes = (now) => zakatReminders().filter((r) => r.at > now).map((r) => {
+  const [title, body] = zakatMessage(r.soon);
+  return { at: r.at, title, body, sound: 'chime', link: ZAKAT_LINK };
+});
 
 /** Notifications des 14 prochains jours, puis la zakat : [{ at, title, body, sound, link }]. */
 export function planNotifications(alertFor, now = Date.now()) {
@@ -34,32 +60,12 @@ export function planNotifications(alertFor, now = Date.now()) {
         if (alert.before) list.push({ at: at - alert.before * 60e3, title: t(`${p.fr} dans ${alert.before} min`), body, sound: alert.sound === 'none' ? 'none' : 'chime', link: '#/prieres' });
       }
     }
-    for (const offset of [0, 1, 2]) {
-      const week = kahfWeek(offset);
-      if (settings.kahf.read === week.key) continue;
-      for (const part of ['evening', 'morning']) {
-        if (settings.kahf[part] && week[part]) {
-          list.push({ at: week[part] + settings.kahf.delay * 60e3, title: t('Lire la sourate Al-Kahf'), body: t(part === 'evening' ? 'C’est la nuit du vendredi' : 'C’est vendredi'), sound: 'chime', link: KAHF_LINK });
-        }
-      }
-    }
+    list.push(...kahfReminders(3));
   }
-  if (settings.reviseAt) {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    for (let n = 0; n < 14; n++) {
-      const key = dayKey(now + n * 864e5);
-      const count = Object.values(settings.known).filter((k) => k.due <= key).length;
-      if (!count) continue;
-      const [y, m, d] = key.split('-').map(Number);
-      list.push({ at: localToMs({ y, m, d }, settings.reviseAt, zone), title: t('Réviser le Coran'), body: t(`${count} sourate${count > 1 ? 's' : ''} à réviser aujourd’hui`), sound: 'chime', link: '#/coran/revision' });
-    }
-  }
+  list.push(...reviseReminders(14, now));
   const future = list.filter((x) => x.at > now).sort((a, b) => a.at - b.at);
   // Places réservées : la zakat est trop lointaine pour rivaliser avec les prières.
-  const zakat = zakatReminders().filter((r) => r.at > now).map((r) => {
-    const [title, body] = zakatMessage(r.soon);
-    return { at: r.at, title, body, sound: 'chime', link: ZAKAT_LINK };
-  });
+  const zakat = zakatNotes(now);
   const room = MAX - zakat.length;
   if (future.length <= room) return [...future, ...zakat];
   // iOS s'arrête à 64 : la dernière invite à rouvrir l'app, ce qui programme la suite.
@@ -170,6 +176,10 @@ export async function syncNotifications(alertFor, sources) {
 /** À appeler une fois au démarrage. */
 export function startNative(alertFor, sources) {
   if (!NATIVE) return;
+  if (ANDROID) {
+    startAndroid(alertFor, () => { const now = Date.now(); return [...kahfReminders(9), ...reviseReminders(60, now), ...zakatNotes(now)].filter((x) => x.at > now); });
+    return;
+  }
   const open = (link) => { if (typeof link === 'string' && link.startsWith('#/')) window.location.hash = link; };
   plugin('LocalNotifications').addListener('localNotificationActionPerformed', (e) => open(e.notification?.extra?.link));
   const sync = () => syncNotifications(alertFor, sources).catch(() => {});
@@ -180,6 +190,7 @@ export function startNative(alertFor, sources) {
 }
 
 export async function requestNativePermission(alertFor, sources) {
+  if (ANDROID) return androidPermission();
   const { display } = await plugin('LocalNotifications').requestPermissions();
   if (display === 'granted') syncNotifications(alertFor, sources).catch(() => {});
   return display;
@@ -194,6 +205,7 @@ export async function nativePosition(maximumAge) {
 /** Oublie un son supprimé ou à refaire. */
 export function forgetSound(id) {
   if (!NATIVE) return;
+  if (ANDROID) { ANDROID.forgetSound(id); return; }
   localStorage.setItem(READY, JSON.stringify(readySounds().filter((x) => x !== id)));
   plugin('Filesystem').deleteFile({ path: `Sounds/${id}.wav`, directory: 'LIBRARY' }).catch(() => {});
 }
