@@ -8,7 +8,7 @@ import { pauseRecitation } from './recitation.js';
 import { dueSurahs } from './revision.js';
 import { kahfDue, KAHF_LINK } from './kahf.js';
 import { zakatDue, zakatMessage, ZAKAT_LINK } from './hawl.js';
-import { NATIVE, startNative, requestNativePermission, forgetSound } from './native.js';
+import { NATIVE, startNative, requestNativePermission, forgetSound, testNative } from './native.js';
 import { clock } from './prayer-times.js';
 import { ANDROID } from './android.js';
 
@@ -17,9 +17,9 @@ const CDN = 'https://cdn.aladhan.com/audio/adhans';
 // Enregistrements publiés sur aladhan.com/download-adhans, lus en ligne sans être recopiés dans l'app.
 export const ADHANS = [
   { id: 'alafasy-1', name: 'Mishary Alafasy', url: `${CDN}/a9.mp3` },
-  { id: 'alafasy-2', name: 'Mishary Alafasy, deuxième version', url: `${CDN}/a7.mp3` },
+  { id: 'alafasy-2', name: 'Mishary Alafasy, deuxième version', url: `${CDN}/a7.mp3`, skip: 4.9 },
   { id: 'alafasy-3', name: 'Mishary Alafasy, Dubaï One TV', url: `${CDN}/a4.mp3` },
-  { id: 'nafees', name: 'Ahmad al-Nafees', url: `${CDN}/a1.mp3` },
+  { id: 'nafees', name: 'Ahmad al-Nafees', url: `${CDN}/a1.mp3`, skip: 8.7 },
   { id: 'zahrani', name: 'Mansour Al-Zahrani', url: `${CDN}/a11-mansour-al-zahrani.mp3` },
   { id: 'ozcan', name: 'Hafiz Mustafa Özcan (Turquie)', url: `${CDN}/a2.mp3` },
 ];
@@ -83,7 +83,7 @@ export function stopSound() {
 async function urlOf(id) {
   if (id === 'chime') return chime();
   const adhan = ADHANS.find((a) => a.id === id);
-  if (adhan) return adhan.url;
+  if (adhan) return adhan.skip ? `${adhan.url}#t=${adhan.skip}` : adhan.url; // saute le blanc du début
   const file = await getItem('audio', id);
   if (!file) throw new Error('Son introuvable');
   if (customUrl) URL.revokeObjectURL(customUrl);
@@ -155,6 +155,9 @@ export async function deleteSound(id) {
 
 /** Sons à préparer pour les notifications natives. */
 const nativeSounds = { chime, adhans: Object.fromEntries(ADHANS.map((a) => [a.id, a.url])) };
+
+/** Une vraie alerte, à entendre téléphone verrouillé. */
+export const tryLocked = (prayer) => testNative(prayer, alertFor(prayer.id), nativeSounds);
 
 export async function askPermission() {
   if (NATIVE) return requestNativePermission(alertFor, nativeSounds);

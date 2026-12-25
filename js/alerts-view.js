@@ -1,12 +1,12 @@
 import { h, icon, openPanel, closePanel, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { t } from './i18n.js';
-import { NATIVE, nativeStatus, testNative, TEST_SECONDS } from './native.js';
+import { NATIVE, nativeStatus, TEST_SECONDS } from './native.js';
 import { ANDROID } from './android.js';
 import { DAILY_PRAYERS } from './schedule.js';
 import {
   ADHANS, VIBRATIONS, canVibrate, alertFor, saveAlert, askPermission, playSound, stopSound,
-  nowPlaying, onPlayer, importSound, deleteSound, fire,
+  nowPlaying, onPlayer, importSound, deleteSound, fire, tryLocked,
 } from './alerts.js';
 
 /** Bandeau affiché à l'heure de la prière. */
@@ -110,9 +110,13 @@ export function openAlert(prayer, refresh) {
   if (NATIVE) options.append(...[
     h('button', {
       type: 'button', class: 'btn',
-      onclick: async () => {
+      onclick: async (e) => {
+        const button = e.currentTarget;
         stopSound();
-        try { await testNative(prayer, alertFor(prayer.id)); toast(`Verrouille le téléphone : l’alerte sonne dans ${TEST_SECONDS} secondes.`); } catch { toast('Essai impossible.'); }
+        button.disabled = true;
+        toast('Préparation de l’adhan…');
+        try { await tryLocked(prayer); toast(`Verrouille le téléphone : l’alerte sonne dans ${TEST_SECONDS} secondes.`); } catch { toast('Essai impossible.'); }
+        button.disabled = false;
         if (status) showStatus().catch(() => {});
       },
     }, icon('bellOn'), 'Essayer téléphone verrouillé'), status].filter(Boolean));

@@ -86,19 +86,35 @@ function toWav(samples) {
   return view.buffer;
 }
 
-/** Garde le début du son, en mono, avec une fin adoucie. */
+const LOUDNESS = 0.22; // force moyenne visée : certains enregistrements sont quatre fois trop faibles
+
+/** Garde 29 secondes de son, en mono : sans le blanc du début, à un volume égal, avec une fin adoucie. */
 export async function shorten(data) {
-  const decoder = new OfflineAudioContext(1, RATE, RATE);
-  const audio = await decoder.decodeAudioData(data);
-  const seconds = Math.min(SOUND_SECONDS, audio.duration);
-  const context = new OfflineAudioContext(1, Math.floor(seconds * RATE), RATE);
+  const audio = await new OfflineAudioContext(1, RATE, RATE).decodeAudioData(data);
+  const context = new OfflineAudioContext(1, Math.ceil(Math.min(audio.duration, SOUND_SECONDS + 30) * RATE), RATE);
   const source = new AudioBufferSourceNode(context, { buffer: audio });
-  const gain = new GainNode(context);
-  gain.gain.setValueAtTime(1, Math.max(0, seconds - 2.5));
-  gain.gain.linearRampToValueAtTime(0, seconds);
-  source.connect(gain).connect(context.destination);
+  source.connect(context.destination);
   source.start();
-  return toWav((await context.startRendering()).getChannelData(0));
+  const all = (await context.startRendering()).getChannelData(0);
+
+  // Début de la voix : premier dixième de seconde qui dépasse un seuil relatif au plus fort du son.
+  const step = RATE / 10;
+  const levels = Array.from({ length: Math.floor(all.length / step) }, (_, n) => Math.sqrt(all.subarray(n * step, (n + 1) * step).reduce((sum, v) => sum + v * v, 0) / step));
+  const loudest = Math.max(...levels, 0);
+  const first = Math.max(0, levels.findIndex((v) => v > loudest * 0.12));
+  const start = Math.max(0, first * step - step);
+  const samples = all.slice(start, start + SOUND_SECONDS * RATE);
+
+  const voiced = levels.slice(first, first + SOUND_SECONDS * 10).filter((v) => v > loudest * 0.12);
+  const force = Math.sqrt(voiced.reduce((sum, v) => sum + v * v, 0) / (voiced.length || 1));
+  const gain = force ? Math.min(12, Math.max(1, LOUDNESS / force)) : 1;
+  const fade = Math.min(samples.length, 2.5 * RATE);
+  for (let i = 0; i < samples.length; i++) {
+    let v = samples[i] * gain;
+    if (Math.abs(v) > 0.7) v = Math.sign(v) * (0.7 + 0.28 * Math.tanh((Math.abs(v) - 0.7) / 0.28)); // arrondit au lieu de saturer
+    samples[i] = v * Math.min(1, (samples.length - i) / fade);
+  }
+  return toWav(samples);
 }
 
 const toBase64 = (buffer) => new Promise((resolve, reject) => {
@@ -109,12 +125,13 @@ const toBase64 = (buffer) => new Promise((resolve, reject) => {
 });
 const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
 
-const READY = 'sakina.native-sounds';
+const READY = 'sakina.native-sounds-2'; // 2 : sans blanc au début, plus fort
+const fileName = (id) => `${id}-2.wav`;
 const readySounds = () => { try { return JSON.parse(localStorage.getItem(READY)) || []; } catch { return []; } };
 
 /** Rend le nom du fichier son à donner à iOS, en le préparant la première fois. */
 async function soundFile(id, sources) {
-  const name = `${id}.wav`;
+  const name = fileName(id);
   if (readySounds().includes(id)) return name;
   let data;
   if (id === 'chime') data = await (await fetch(sources.chime())).arrayBuffer();
@@ -150,7 +167,7 @@ const withIds = (plan) => {
 };
 
 // Son pas encore prêt : le carillon. Son introuvable : iOS joue le sien, jamais une notification muette.
-const soundName = (sound) => (sound === 'none' ? {} : { sound: `${readySounds().includes(sound) ? sound : 'chime'}.wav` });
+const soundName = (sound) => (sound === 'none' ? {} : { sound: fileName(readySounds().includes(sound) ? sound : 'chime') });
 
 /** Donne le programme à iOS, puis vérifie qu'il l'a bien gardé. */
 async function give(plan) {
@@ -206,8 +223,9 @@ export async function nativeStatus() {
 
 export const TEST_SECONDS = 15;
 /** Une vraie notification de prière, dans quelques secondes, à entendre app fermée. */
-export async function testNative({ id, fr }, { sound }) {
+export async function testNative({ id, fr }, { sound }, sources) {
   if (ANDROID) { ANDROID.tryLater(id, TEST_SECONDS); return; }
+  if (sound !== 'none') await soundFile(sound, sources).catch(() => {}); // l'essai doit faire entendre le vrai adhan
   await plugin('LocalNotifications').schedule({ notifications: [{
     id: TEST_ID, title: t(`C’est l’heure de ${fr}`), body: settings.place?.name || 'Sakina', extra: { link: '#/prieres' },
     schedule: { at: new Date(Date.now() + TEST_SECONDS * 1000), allowWhileIdle: true }, ...soundName(sound) }] });
@@ -248,5 +266,5 @@ export function forgetSound(id) {
   if (!NATIVE) return;
   if (ANDROID) { ANDROID.forgetSound(id); return; }
   localStorage.setItem(READY, JSON.stringify(readySounds().filter((x) => x !== id)));
-  plugin('Filesystem').deleteFile({ path: `Sounds/${id}.wav`, directory: 'LIBRARY' }).catch(() => {});
+  plugin('Filesystem').deleteFile({ path: `Sounds/${fileName(id)}`, directory: 'LIBRARY' }).catch(() => {});
 }

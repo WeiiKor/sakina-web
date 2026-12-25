@@ -256,6 +256,7 @@ export const TR_EN_AR = [
   ['Valider', 'Onayla', 'Confirm', 'تأكيد'],
   ['Options', 'Seçenekler', 'Options', 'خيارات'],
   ['Essayer téléphone verrouillé', 'Telefon kilitliyken dene', 'Try with the phone locked', 'جرّب والهاتف مقفل'],
+  ['Préparation de l’adhan…', 'Ezan hazırlanıyor…', 'Preparing the adhan…', 'جارٍ تحضير الأذان…'],
   ['Essai impossible.', 'Deneme yapılamadı.', 'The test could not start.', 'تعذّرت التجربة.'],
   ['Les notifications de Sakina sont coupées. Rallume-les dans Réglages de l’iPhone, Notifications, Sakina.', 'Sakina bildirimleri kapalı. iPhone Ayarlar, Bildirimler, Sakina bölümünden aç.', 'Sakina notifications are off. Turn them on in iPhone Settings, Notifications, Sakina.', 'إشعارات سكينة متوقفة. فعّلها من إعدادات الآيفون، الإشعارات، Sakina.'],
   ['Essayer l’alerte maintenant', 'Uyarıyı şimdi dene', 'Try the alert now', 'جرّب التنبيه الآن'],
