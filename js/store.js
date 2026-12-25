@@ -39,7 +39,8 @@ const DEFAULTS = {
   tajwidLang: FIRST_LANG === 'ar' ? 'ar' : 'fr',       // 'fr' | 'ar' | 'both'
   tafsir: FIRST_TAFSIR[FIRST_LANG],
   installed: {},          // { [slug]: { bytes, date } }
-  lastRead: null,         // { surah, ayah }
+  lastRead: null,         // { surah, ayah } : suit la lecture toute seule
+  bookmark: null,         // { surah, ayah } : posé à la main, ne bouge que si on le déplace
 };
 
 function load() {

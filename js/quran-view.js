@@ -1,7 +1,7 @@
 import { h, ar, icon, openPanel, loading, failure, fold, mainHead, part, backLink, subHead, toast } from './ui.js';
 import { settings, save } from './store.js';
 import { surahs, getSurah, parseTajwid, versePhonetic } from './quran.js';
-import { LANG } from './i18n.js';
+import { LANG, t } from './i18n.js';
 import { explainPicker } from './settings-view.js';
 import { quranTools, isProgressPage, renderProgress, starButton, readButton } from './progress-view.js';
 import { kahfCard, kahfReadButton } from './kahf.js';
@@ -12,6 +12,49 @@ import { ruleCard } from './tajwid-view.js';
 import { openTafsir } from './tafsir-view.js';
 
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+const marked = (surah, ayah) => settings.bookmark?.surah === surah && (ayah == null || settings.bookmark.ayah === ayah);
+
+/** Signet posé : un toucher ramène au verset. */
+function bookmarkCard(surah, refresh) {
+  const { ayah } = settings.bookmark;
+  const box = h('div', { class: 'resume marked' },
+    h('a', { href: `#/coran/${surah.id}/${ayah}` }, h('span', { class: 'resume-icon' }, icon('bookmarkOn')),
+      h('span', { class: 'menu-text' }, h('strong', {}, 'Mon signet'), h('span', { class: 'muted' }, `${surah.name}, verset ${ayah}`)), icon('next')),
+    h('button', {
+      type: 'button', class: 'icon-btn', 'aria-label': 'Retirer le signet',
+      onclick: () => { save({ bookmark: null }); box.classList.add('leaving'); setTimeout(() => { box.remove(); refresh(); }, 260); toast('Signet retiré.'); },
+    }, icon('close')));
+  return box;
+}
+
+/** Bouton sous un verset : pose le signet, le déplace ici, ou le retire. */
+function bookmarkButton(surah, ayah) {
+  const button = h('button', {
+    type: 'button', class: 'icon-btn mark-btn', 'data-ayah': ayah,
+    onclick: () => {
+      const had = settings.bookmark;
+      const here = marked(surah.id, ayah);
+      save({ bookmark: here ? null : { surah: surah.id, ayah } });
+      showBookmark(button.closest('.verses'), surah.id);
+      toast(here ? 'Signet retiré.' : had ? 'Signet déplacé ici.' : 'Signet posé. Tu le retrouves en haut de la page Coran.');
+    },
+  });
+  return button;
+}
+
+/** Met à jour les boutons et le contour du verset marqué. */
+function showBookmark(list, surah) {
+  for (const button of list.querySelectorAll('.mark-btn')) {
+    const on = marked(surah, Number(button.dataset.ayah));
+    if (button.childElementCount && button.classList.contains('on') === on) continue;
+    button.classList.toggle('on', on);
+    button.closest('.verse').classList.toggle('bookmarked', on);
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', t(on ? 'Retirer le signet' : 'Poser le signet ici'));
+    button.replaceChildren(icon(on ? 'bookmarkOn' : 'bookmark'));
+  }
+}
 
 /** Gros bouton de reprise, avec de quoi l'effacer. */
 function resume(surah) {
@@ -37,20 +80,22 @@ function surahList(all, current) {
     const q = fold(query);
     const found = all.filter((s) => !q || String(s.id) === q || [s.name, s.latin, s.meaning, s.fr, s.ar].some((x) => fold(x).includes(q)));
     list.replaceChildren(...(found.length ? found.map((s) => h('li', {},
-      h('a', { href: `#/coran/${s.id}`, 'aria-current': s.id === current ? 'page' : null },
+      h('a', { href: `#/coran/${s.id}`, class: marked(s.id) ? 'marked' : null, 'aria-current': s.id === current ? 'page' : null },
         h('span', { class: 'num id' }, String(s.id)),
         h('span', { class: 'names' }, h('strong', {}, s.name),
           h('span', { class: 'muted' }, `${s.meaning} · ${s.verses} versets`)),
-        ar(s.ar, 'surah-ar')))) : [h('li', { class: 'state' }, `Aucune sourate pour « ${query} ».`)]));
+        h('span', { class: 'surah-end' }, marked(s.id) && icon('bookmarkOn'), ar(s.ar, 'surah-ar'))))) : [h('li', { class: 'state' }, `Aucune sourate pour « ${query} ».`)]));
   };
   draw();
   const kahfSlot = h('div', {});
   const drawKahf = () => kahfSlot.replaceChildren(kahfCard(drawKahf));
   drawKahf();
   const last = settings.lastRead && all[settings.lastRead.surah - 1];
+  const kept = settings.bookmark && all[settings.bookmark.surah - 1];
   return h('div', { class: 'surah-list' },
     mainHead('Coran'),
     !current && kahfSlot,
+    kept && !current && bookmarkCard(kept, () => draw(list.parentElement?.querySelector('input')?.value)),
     last && !current && resume(last),
     !current && part('Mes lectures', null, quranTools()),
     part('Les sourates', null, h('input', {
@@ -142,9 +187,12 @@ function reader(surah, verses, all) {
         h('span', { class: 'num muted' }, v.key),
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Écouter à partir d’ici', onclick: () => recite(surah, i + 1) }, icon('play')),
+        bookmarkButton(surah, i + 1),
         starButton(`v/${v.key}`),
         settings.khatm && readButton(surah, i + 1),
         h('button', { type: 'button', class: 'btn quiet', onclick: () => openTafsir(surah, v) }, 'Tafsir')))));
+
+  showBookmark(verseList, surah.id);
 
   root.append(
     h('div', { class: 'reader-bar' },

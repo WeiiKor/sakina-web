@@ -264,6 +264,22 @@ a { color: var(--accent); }
 .resume-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--on-accent); color: var(--accent); flex: none; }
 .resume-icon .icon { width: 22px; height: 22px; margin-inline-start: 2px; }
 .resume > .icon-btn { color: var(--muted); }
+.resume.marked a { background: var(--surface); color: var(--ink); border: 2.5px solid var(--accent); box-shadow: var(--lift); }
+.resume.marked .resume-icon { background: var(--accent); color: var(--on-accent); }
+.resume.marked .resume-icon .icon { margin: 0; }
+.resume.marked .icon-next { width: 18px; color: var(--accent); }
+.icon-bookmarkOn { fill: currentColor; }
+.mark-btn.on { color: var(--accent); }
+.mark-btn.on .icon { animation: pop 0.32s var(--ease); }
+@keyframes pop { 0% { transform: scale(0.5); } 60% { transform: scale(1.18); } }
+.verse { position: relative; }
+.verse::after { content: ''; position: absolute; inset: 6px -10px; border: 2.5px solid var(--accent); border-radius: 16px; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+.verse.bookmarked::after { opacity: 1; }
+.verse:is(.target, .playing)::after { inset-inline: 6px; }
+.surah-end { display: flex; align-items: center; gap: 8px; }
+.surah-end .icon { width: 19px; height: 19px; color: var(--accent); }
+.surahs a.marked { box-shadow: inset 0 0 0 2.5px var(--accent); border-radius: 12px; }
+
 .surah-list > .part { margin-top: 26px; }
 .surah-list > .part > .field { margin-bottom: 12px; }
 .surahs { border-radius: 16px; background: var(--surface); box-shadow: var(--lift); overflow: hidden; }
