@@ -40,7 +40,7 @@ function reviseReminders(days, now) {
   });
 }
 
-/** Hadith du jour, sur `days` jours : le texte est dans la notification. */
+/** Hadith du jour, sur `days` jours. */
 function hadithReminders(days, now) {
   if (!settings.hadith.on) return [];
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

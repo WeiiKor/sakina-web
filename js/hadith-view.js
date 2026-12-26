@@ -67,7 +67,7 @@ function reminder() {
   const time = h('input', { type: 'time', class: 'field short', value: settings.hadith.at, onchange: () => { if (time.value) setHadith({ at: time.value }); else time.value = settings.hadith.at; } });
   const more = h('div', { class: 'stack', hidden: !settings.hadith.on },
     h('label', { class: 'setting' }, h('span', {}, 'Heure du rappel'), time), calendar,
-    h('p', { class: 'muted note' }, NATIVE ? 'Tu reçois le hadith même app fermée. Si tu l’as déjà lu ce jour-là, tu n’es pas dérangé.'
+    h('p', { class: 'muted note' }, NATIVE ? 'Tu es prévenu même app fermée. Si tu l’as déjà lu ce jour-là, tu n’es pas dérangé.'
       : 'L’app te prévient à cette heure si elle est ouverte. Pour un rappel même app fermée, ajoute-le à ton calendrier.'));
   return h('div', { class: 'card stack' },
     h('label', { class: 'setting switch' }, h('span', {}, 'Me prévenir chaque jour'),
