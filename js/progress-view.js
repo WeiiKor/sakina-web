@@ -8,6 +8,7 @@ import { recite } from './recitation.js';
 import { revisionPage } from './revision-view.js';
 import { dueSurahs } from './revision.js';
 import { kahfPage } from './kahf.js';
+import { offlinePage } from './offline-view.js';
 import { quizPage } from './quiz-view.js';
 import { plain } from './quiz.js';
 import { momentChapter, momentOf } from './moments.js';
@@ -280,7 +281,7 @@ function reviseHub(root) {
     row('#/coran/suite', 'quiz', 'Devine la suite', 'Un verset au hasard : trouve la suite et la sourate')])));
 }
 
-const PAGE_RENDERERS = { kahf: kahfPage, revision: revisionPage, reviser: reviseHub, favoris: favoritesPage, objectif: khatmPage, memo: hifzPage, suite: quizPage };
+const PAGE_RENDERERS = { kahf: kahfPage, revision: revisionPage, reviser: reviseHub, favoris: favoritesPage, objectif: khatmPage, memo: hifzPage, suite: quizPage, 'hors-ligne': offlinePage };
 export const isProgressPage = (id) => id in PAGE_RENDERERS;
 
 export function renderProgress(root, id, option) {

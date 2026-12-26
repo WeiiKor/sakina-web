@@ -6,7 +6,8 @@ import { explainPicker } from './settings-view.js';
 import { quranTools, isProgressPage, renderProgress, starButton, readButton, showStop } from './progress-view.js';
 import { kahfCard, kahfReadButton } from './kahf.js';
 import { revisedButton } from './revision-view.js';
-import { recite, openAudioSettings } from './recitation.js';
+import { recite, openAudioSettings, warm } from './recitation.js';
+import { offlineButton } from './offline-view.js';
 import { RULES, RULE_BY_ID } from './tajwid-rules.js';
 import { ruleCard } from './tajwid-view.js';
 import { openTafsir } from './tafsir-view.js';
@@ -243,6 +244,7 @@ function reader(surah, verses, all) {
     h('div', { class: 'listen-row' },
       h('button', { type: 'button', class: 'btn', onclick: () => recite(surah, 1) }, icon('play'), 'Écouter la sourate'),
       h('button', { type: 'button', class: 'btn quiet', onclick: openAudioSettings }, 'Récitateur')),
+    offlineButton(surah),
     colorKey(verseList), verseList,
     revisedButton(surah), kahfReadButton(surah),
     h('nav', { class: 'siblings', 'aria-label': 'Sourates voisines' },
@@ -282,6 +284,7 @@ export function renderQuran(root, [surahId, ayah]) {
       const verses = await getSurah(id);
       if (!alive) return;
       const article = reader(surah, verses, all);
+      warm(id);
       slot.replaceChildren(article);
 
       // La police change la hauteur des versets : on l'attend avant de se placer, sans bloquer hors ligne.

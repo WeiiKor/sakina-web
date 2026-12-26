@@ -177,7 +177,7 @@ export function renderSettings(root) {
       h('p', { class: 'muted' }, widgetsLinked()
         ? 'Tes widgets suivent les réglages et le suivi de l’app.'
         : 'Si un widget reste vide, ou si ses heures diffèrent de l’app : appuie longtemps dessus, touche « Modifier le widget », puis choisis ta ville et ta méthode de calcul.'))),
-    part('Hors connexion', null, menu([{ href: '#/tafsir', icon: 'tafsir', title: 'Tafsirs à télécharger', detail: 'Le Coran est déjà dans l’app' }])),
+    part('Hors connexion', null, menu([{ href: '#/coran/hors-ligne', icon: 'play', title: 'Récitations à télécharger', detail: 'Pour écouter sans internet' }, { href: '#/tafsir', icon: 'tafsir', title: 'Tafsirs à télécharger', detail: 'Le Coran est déjà dans l’app' }])),
     dataSection(),
     part('Sources', 'D’où viennent les textes et les sons.', h('div', { class: 'links' }, SOURCES.map(([name, by, url]) => h('a', { class: 'link-row', href: url, target: '_blank', rel: 'noopener noreferrer' },
       h('span', {}, h('span', { class: 'muted' }, name), h('strong', {}, by)), icon('next')))))));

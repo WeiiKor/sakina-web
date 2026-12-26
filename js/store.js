@@ -45,6 +45,7 @@ const DEFAULTS = {
   tajwidLang: FIRST_LANG === 'ar' ? 'ar' : 'fr',       // 'fr' | 'ar' | 'both'
   tafsir: FIRST_TAFSIR[FIRST_LANG],
   installed: {},          // { [slug]: { bytes, date } }
+  recited: {},            // récitations gardées : { 'récitateur/sourate': octets }
   lastRead: null,         // { surah, ayah } : suit la lecture toute seule
   bookmarks: [],          // signets posés à la main, du plus récent au plus ancien : { surah, ayah }
 };
@@ -103,7 +104,7 @@ export function readCopy(text) {
 
 /** Remplace tout par la copie. Seules les données connues sont reprises ; les téléchargements restent ceux de cet appareil. */
 export function restoreCopy({ settings: from }) {
-  const kept = Object.fromEntries(Object.keys(DEFAULTS).filter((k) => k in from && !['installed', 'mySounds'].includes(k) && (DEFAULTS[k] === null || typeof from[k] === typeof DEFAULTS[k])).map((k) => [k, from[k]]));
+  const kept = Object.fromEntries(Object.keys(DEFAULTS).filter((k) => k in from && !['installed', 'mySounds', 'recited'].includes(k) && (DEFAULTS[k] === null || typeof from[k] === typeof DEFAULTS[k])).map((k) => [k, from[k]]));
   save(kept);
 }
 

@@ -902,3 +902,15 @@ textarea.field { font: inherit; line-height: 1.5; }
 .foot-note p { max-width: 65ch; font-size: 0.875rem; line-height: 1.55; white-space: pre-line; }
 .no-translation .foot-note { display: none; }
 a.link-row { color: inherit; text-decoration: none; }
+
+/* Écouter hors ligne */
+.offline-control { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.offline-control progress { width: 84px; }
+.offline-control .btn .icon { width: 18px; height: 18px; }
+.offline-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; font-weight: 600; color: var(--accent); }
+.offline-ok .icon { width: 18px; height: 18px; stroke-width: 2.6; }
+.offline-list .offline-control { flex: none; justify-content: flex-end; }
+.offline-list .offline-control progress { width: 60px; }
+.offline-running { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 14px; background: var(--accent-soft); font-weight: 600; }
+.offline-running[hidden] { display: none; }
+.offline-many { margin-bottom: 12px; }

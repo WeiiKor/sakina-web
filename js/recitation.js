@@ -1,24 +1,11 @@
 // Écoute à voix haute, avec une barre de lecture en bas d'écran : Coran verset par verset (everyayah.com),
 // invocations (hisnmuslim.com) et exemples de tajwid (extraits de récitation, verses.quran.com).
 
-import { h, icon, openPanel, toast, segmented } from './ui.js';
+import { h, icon, openPanel, closePanel, toast, segmented } from './ui.js';
 import { settings, save } from './store.js';
 import { ANDROID, onAndroid } from './android.js';
 import { t } from './i18n.js';
-
-export const RECITERS = [
-  ['Alafasy_128kbps', 'Mishary Alafasy'],
-  ['Husary_128kbps', 'Mahmoud Khalil al-Husary'],
-  ['Husary_Muallim_128kbps', 'Al-Husary, version enseignement'],
-  ['Minshawy_Murattal_128kbps', 'Mohamed Siddiq al-Minshawi'],
-  ['Abdul_Basit_Murattal_192kbps', 'Abdul Basit Abdus-Samad'],
-  ['Abdurrahmaan_As-Sudais_192kbps', 'Abdurrahman as-Sudais'],
-  ['Saood_ash-Shuraym_128kbps', 'Saud ash-Shuraim'],
-  ['MaherAlMuaiqly128kbps', 'Maher al-Muaiqly'],
-  ['Ghamadi_40kbps', 'Saad al-Ghamidi'],
-  ['Yasser_Ad-Dussary_128kbps', 'Yasser ad-Dussary'],
-  ['Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', 'Ahmed al-Ajmi'],
-];
+import { RECITERS, urlOf, savedAyah, savedBytes } from './offline.js';
 
 const audio = new Audio();
 const preload = new Audio();
@@ -29,8 +16,6 @@ let bar = null;
 let clipEnd = 0;
 let clipTimer = 0;
 
-const pad = (n) => String(n).padStart(3, '0');
-const urlOf = (surah, ayah) => `https://everyayah.com/data/${settings.audio.reciter}/${pad(surah)}${pad(ayah)}.mp3`;
 const reciterName = () => RECITERS.find(([id]) => id === settings.audio.reciter)?.[1];
 
 /** Ce qui se joue : titre, voix, adresse et extrait. */
@@ -41,6 +26,22 @@ const upcomingUrl = () => (track.items ? track.items[track.at + 1]?.url : track.
 export const isPlaying = (surah, ayah) => Boolean(track?.surah && !audio.paused && track.surah.id === surah && track.ayah === ayah);
 /** Vrai si cet élément d'une liste est en cours, même en pause. */
 export const isCurrent = (id) => Boolean(track?.items && track.items[track.at].mark === id);
+
+// Versets gardés sur l'appareil : le suivant est prêt d'avance, pour enchaîner sans blanc et écran éteint.
+const ready = new Map(); // « récitateur/sourate/verset » → adresse locale
+const nameOf = (surah, ayah) => `${settings.audio.reciter}/${surah}/${ayah}`;
+async function prepare(surah, ayah) {
+  const name = nameOf(surah, ayah);
+  if (ready.has(name)) return ready.get(name);
+  const blob = await savedAyah(surah, ayah);
+  if (!blob) return null;
+  if (!ready.has(name)) ready.set(name, URL.createObjectURL(blob));
+  while (ready.size > 4) { const [old, url] = ready.entries().next().value; URL.revokeObjectURL(url); ready.delete(old); }
+  return ready.get(name);
+}
+
+/** Prépare le début d'une sourate gardée : elle part dès le premier toucher. */
+export const warm = (surah) => { if (savedBytes(surah)) prepare(surah, 1).catch(() => {}); };
 
 function mark() {
   document.querySelectorAll('.playing').forEach((el) => el.classList.remove('playing'));
@@ -73,19 +74,30 @@ function draw() {
   mark();
 }
 
+let turn = 0;
 async function load() {
   clearTimeout(clipTimer);
-  const { title, by, url, clip } = current();
+  const mine = ++turn;
+  const { title, by, clip } = current();
+  let { url } = current();
+  if (track.surah && savedBytes(track.surah.id)) {
+    const { surah, ayah } = track;
+    const name = nameOf(surah.id, ayah);
+    if (!ready.has(name)) { audio.pause(); await prepare(surah.id, ayah); if (mine !== turn || !track) return; }
+    url = ready.get(name) || url;
+    if (ayah < surah.verses) setTimeout(() => prepare(surah.id, ayah + 1).catch(() => {}), 200);
+  }
   clipEnd = clip?.[1] ? clip[1] / 1000 : 0;
   audio.src = clip ? `${url}#t=${clip[0] / 1000}${clipEnd ? `,${clipEnd}` : ''}` : url;
   audio.playbackRate = settings.audio.speed;
   audio.defaultPlaybackRate = settings.audio.speed;
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t(title), artist: by, album: 'Sakina' });
   const after = upcomingUrl();
-  if (after && after !== url) preload.src = after;
+  if (after && after !== url && !(track.surah && savedBytes(track.surah.id))) preload.src = after;
   try { await audio.play(); } catch (e) {
     if (e.name === 'NotAllowedError' || e.name === 'AbortError') { draw(); return; }
-    toast('Écoute impossible. Vérifie la connexion.');
+    if (mine !== turn) return;
+    toast(track?.surah ? 'Écoute impossible sans connexion. Télécharge la sourate pour l’écouter hors ligne.' : 'Écoute impossible. Vérifie la connexion.');
     stopRecitation();
     return;
   }
@@ -180,13 +192,14 @@ export function openAudioSettings() {
   const set = (patch) => save({ audio: { ...settings.audio, ...patch } });
   const reciter = h('select', {
     class: 'field', 'aria-label': 'Récitateur',
-    onchange: (e) => { set({ reciter: e.target.value }); if (track?.surah) load(); },
+    onchange: (e) => { set({ reciter: e.target.value }); document.dispatchEvent(new Event('reciter-changed')); if (track?.surah) load(); },
   }, RECITERS.map(([id, name]) => h('option', { value: id }, name)));
   reciter.value = settings.audio.reciter;
   const quran = !track?.items;
   const label = quran ? 'Répéter chaque verset' : 'Répéter chaque passage';
   openPanel('Écoute',
-    quran && h('section', { class: 'stack' }, h('h3', {}, 'Récitateur'), reciter),
+    quran && h('section', { class: 'stack' }, h('h3', {}, 'Récitateur'), reciter,
+      h('a', { class: 'btn quiet', href: '#/coran/hors-ligne', onclick: closePanel }, icon('tafsir'), 'Écouter hors ligne')),
     h('section', { class: 'stack' }, h('h3', {}, 'Vitesse'),
       segmented('Vitesse', [[0.5, '×0,5'], [0.75, '×0,75'], [1, '×1'], [1.25, '×1,25'], [1.5, '×1,5']], settings.audio.speed, (speed) => {
         set({ speed }); audio.playbackRate = speed; audio.defaultPlaybackRate = speed;
@@ -194,7 +207,7 @@ export function openAudioSettings() {
     h('section', { class: 'stack' }, h('h3', {}, label),
       segmented(label, [[1, '×1'], [2, '×2'], [3, '×3'], [5, '×5'], [10, '×10'], [0, 'En boucle']], settings.audio.repeat, (repeat) => set({ repeat })),
       quran && h('p', { class: 'muted note' }, 'En boucle : le verset se répète jusqu\u2019à ce que tu l\u2019arrêtes ou passes au suivant.')),
-    h('p', { class: 'muted note' }, quran ? 'L’écoute demande une connexion. Enregistrements : everyayah.com.' : 'L’écoute demande une connexion. Enregistrements : hisnmuslim.com et quran.com.'));
+    h('p', { class: 'muted note' }, quran ? 'L’écoute demande une connexion, sauf pour les sourates téléchargées. Enregistrements : everyayah.com.' : 'L’écoute demande une connexion. Enregistrements : hisnmuslim.com et quran.com.'));
 }
 
 onAndroid('listen', () => { if (track && !audio.paused) audio.pause(); });
