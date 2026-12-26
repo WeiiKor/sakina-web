@@ -45,7 +45,7 @@ function openPicker(all, done) {
     h('div', { class: 'panel-foot' }, h('button', { type: 'button', class: 'btn primary', onclick: () => { setKnown([...chosen], all); closePanel(); done(); } }, 'Enregistrer')));
 }
 
-const addToCalendar = (time) => shareCalendar(calendarFile([{ id: 'revision', daily: time }], t('Réviser le Coran'), t('Ouvre Sakina pour voir les sourates du jour.'),
+const addToCalendar = (time) => time && shareCalendar(calendarFile([{ id: 'revision', daily: time }], t('Réviser le Coran'), t('Ouvre Sakina pour voir les sourates du jour.'),
   `${location.origin}${location.pathname}#/coran/revision`));
 
 export async function revisionPage(root, alive) {

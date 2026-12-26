@@ -12,7 +12,7 @@ const waiting = new Map();   // demandes en attente d'une réponse d'Android
 window.sakinaEvent = (name, data) => {
   if (name === 'reply') { waiting.get(data.id)?.(data.value); waiting.delete(data.id); return; }
   if (name === 'ticks') { takeTicks(); return; }
-  if (name === 'open') { if (/^[a-z0-9/]+$/.test(data.page || '')) window.location.hash = `#/${data.page}`; return; }
+  if (name === 'open') { if (/^[a-z0-9/-]+$/.test(data.page || '')) window.location.hash = `#/${data.page}`; return; }
   listeners.get(name)?.forEach((fn) => fn(data));
 };
 
