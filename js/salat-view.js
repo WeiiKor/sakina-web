@@ -55,7 +55,6 @@ const card = (c) => h('article', { class: 'card salat' },
   c.p && proofList(c.p));
 
 const NOTE = 'Les numéros, textes arabes et degrés des hadiths ont été contrôlés dans une base de hadiths. Les traductions en rendent le sens et n’ont pas été relues par un enseignant. Pour ta pratique, suis ton école et une personne de science.';
-const SYMBOLS = { fard: 'rug', cases: 'route', rawatib: 'repeat', night: 'moon', day: 'sun', special: 'star', sujud: 'prayer', forbidden: 'close' };
 const names = (s) => s.cards.map((c) => L(c.n).replace(/ \(.*\)$/, '')).join(', ');
 
 /** Une famille de prières, sur sa propre page. */
@@ -81,7 +80,7 @@ export function renderSalat(root, [id] = []) {
   const draw = (query = '') => {
     const q = fold(query);
     if (!q) {
-      list.replaceChildren(menu(SECTIONS.map((s) => ({ href: `#/priere/${s.id}`, icon: SYMBOLS[s.id], title: L(s.name), detail: names(s) || null, count: s.cards.length || null }))));
+      list.replaceChildren(menu(SECTIONS.map((s) => ({ href: `#/priere/${s.id}`, title: L(s.name), detail: names(s) || null, count: s.cards.length || null }))));
       return;
     }
     const found = SECTIONS.flatMap((s) => s.cards).filter((c) => [L(c.n), L(c.w), L(STATUS[c.st]), c.n[3]].some((x) => fold(x).includes(q)));

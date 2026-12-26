@@ -123,7 +123,7 @@ export function renderTajwid(root, [id] = []) {
         const rules = RULES.filter((r) => r.cat === c.id);
         return { href: `#/tajwid/${c.id}`, title: name(c), detail: lang === 'both' ? c.ar : rules.map(name).join(', '), count: rules.length };
       }))),
-      part('Les couleurs du Coran', 'Touche une couleur pour lire sa règle.', h('div', { class: 'legend' }, COLOURED.map((r) => h('button', {
+      part('Les couleurs du Coran', 'Touche une couleur pour lire sa règle', h('div', { class: 'legend' }, COLOURED.map((r) => h('button', {
         type: 'button', onclick: () => openPanel('Règle de tajwid', ruleCard(r)),
       }, h('span', { class: 'dot', style: `background:var(--tj-${r.id})` }), name(r))))),
       h('p', { class: 'muted note' }, 'Lecture de Hafs d’après ‘Asim.'));

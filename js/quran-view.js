@@ -115,7 +115,7 @@ function surahList(all, current) {
     const q = fold(query);
     const found = all.filter((s) => !q || String(s.id) === q || [s.name, s.latin, s.meaning, s.fr, s.ar].some((x) => fold(x).includes(q)));
     list.replaceChildren(...(found.length ? found.map((s) => h('li', {},
-      h('a', { href: `#/coran/${s.id}`, class: marked(s.id) ? 'marked' : null, 'aria-current': s.id === current ? 'page' : null },
+      h('a', { href: `#/coran/${s.id}`, 'aria-current': s.id === current ? 'page' : null },
         h('span', { class: 'num id' }, String(s.id)),
         h('span', { class: 'names' }, h('strong', {}, s.name),
           h('span', { class: 'muted' }, h('bdi', {}, s.meaning), ' · ', `${s.verses} versets`)),

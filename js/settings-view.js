@@ -39,7 +39,7 @@ function calendarSection() {
     const events = comingPrayers(CALENDAR_DAYS).map((p) => ({ id: `priere-${p.id}-${p.day}`, at: p.at, title: t(p.fr), minutes: 5 }));
     shareCalendar(calendarFile(events, t('Prière'), settings.place.name));
   };
-  return part('Prières dans le calendrier', 'Pour être prévenu aussi sur la montre.', h('div', { class: 'card stack' },
+  return part('Prières dans le calendrier', 'Pour être prévenu aussi sur la montre', h('div', { class: 'card stack' },
     h('p', {}, 'Ajoute les cinq prières des 90 prochains jours, avec une alerte à l’heure. Sur iPhone, ouvre cette page dans Safari.'),
     h('p', { class: 'muted' }, 'Range-les dans un calendrier à part, pour pouvoir les enlever d’un coup. Si tu changes de ville ou de méthode, enlève-les et recommence.'),
     h('button', { type: 'button', class: 'btn', onclick: add }, icon('calendar'), 'Ajouter mes prières')));
@@ -68,7 +68,7 @@ function dataSection() {
       } catch (error) { toast(error.message); }
     },
   });
-  return part('Mes données', 'Prières, jeûnes, lectures, signets et réglages.', h('div', { class: 'card stack' },
+  return part('Mes données', 'Prières, jeûnes, lectures, signets et réglages', h('div', { class: 'card stack' },
     h('p', {}, 'Tout reste sur cet appareil. Garde une copie avant de changer de téléphone ou de supprimer l’app.'),
     h('div', { class: 'row wrap' },
       h('button', { type: 'button', class: 'btn primary', onclick: keep }, 'Enregistrer une copie'),
@@ -169,11 +169,11 @@ export function renderSettings(root, [page] = []) {
   drawPalettes();
 
   root.replaceChildren(subHead('Réglages', '#/prieres'), h('div', { class: 'narrow parts' },
-    part('Langue', 'Elle change tous les textes de l’app.', languageList()),
+    part('Langue', 'Elle change tous les textes de l’app', languageList()),
     part('Apparence', null, h('div', { class: 'card stack' },
       segmented('Apparence', [['light', 'Clair'], ['dark', 'Sombre'], ['auto', 'Auto']], settings.theme, (theme) => { save({ theme }); applyTheme(); drawPalettes(); }),
       h('h3', {}, 'Couleur'), palettes, mixer)),
-    LANG !== 'ar' && part('Lecture', 'Ce que tu veux voir à côté du texte arabe.', h('div', { class: 'card stack' },
+    LANG !== 'ar' && part('Lecture', 'Ce que tu veux voir à côté du texte arabe', h('div', { class: 'card stack' },
       h('div', { class: 'stack tight' }, h('span', {}, 'Explications du tajwid'), explainPicker()),
       toggle('Traduction du Coran', null, settings.reader.translation, reader('translation')),
       toggle('Phonétique du Coran', 'Prononciation approximative, en lettres latines', settings.reader.phonetic, reader('phonetic')),

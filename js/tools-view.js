@@ -1,6 +1,6 @@
 // Pages rattachées aux Prières (qibla, calendrier, Ramadan, suivi, zakat) et aux Adhkar (tasbih).
 
-import { h, svg, icon, segmented, toast, undoable, openPanel, subHead, part } from './ui.js';
+import { h, svg, icon, segmented, toast, undoable, openPanel, subHead, part, menu } from './ui.js';
 import { settings, save } from './store.js';
 import { LANG, LOCALE, t } from './i18n.js';
 import { DAILY_PRAYERS, timesFor, mainTime, aroundNow } from './schedule.js';
@@ -157,7 +157,7 @@ function calendarPage(root) {
         weekdays.map((w) => h('span', { class: 'weekday' }, w)),
         Array.from({ length: lead }, () => h('span')),
         days.map(cell)),
-      h('p', { class: 'muted note legend-line' }, Object.entries(KINDS).map(([k, name]) => [h('i', { class: `mark ${k}` }), h('span', {}, L(name))])));
+      h('p', { class: 'muted note legend-line' }, Object.entries(KINDS).map(([k, name]) => h('span', {}, h('i', { class: `mark ${k}` }), L(name)))));
   };
   drawMonth();
 
@@ -244,8 +244,7 @@ function ramadanPage(root) {
   root.replaceChildren(head('Ramadan'), h('div', { class: 'two-cols' },
     h('div', { class: 'stack' },
       h('div', { class: 'card center' }, left, what, h('p', { class: 'muted' }, span(current[0].ms, current.at(-1).ms))),
-      h('a', { class: 'big-link', href: '#/prieres/rattraper' }, icon('check'),
-        h('span', { class: 'menu-text' }, h('strong', {}, 'Jours à rattraper'), h('span', { class: 'muted' }, due ? `${due} jour${due > 1 ? 's' : ''} à jeûner` : 'Ajoute-les et coche-les au fur et à mesure')), icon('next')),
+      menu([{ href: '#/prieres/rattraper', icon: 'check', title: 'Jours à rattraper', detail: due ? `${due} jour${due > 1 ? 's' : ''} à jeûner` : 'Ajoute-les et coche-les au fur et à mesure' }]),
       h('p', { class: 'muted note' }, 'Le jeûne commence au Fajr et se termine au Maghrib. Les heures suivent ta source d’horaires et le début du mois dépend de l’annonce dans ton pays.')),
     month));
   return () => clearInterval(timer);
@@ -393,7 +392,7 @@ function zakatPage(root) {
       field('cash', 'Argent (comptes et espèces)'), field('gold', 'Or, en grammes'),
       field('karat', 'Titre de ton or', choice('karat', KARATS.map((k) => [k, `${k} carats`]), v.karat || 24, (karat) => set({ karat: Number(karat) }))),
       field('silver', 'Argent métal, en grammes'),
-      field('stock', 'Marchandises et placements'), field('owed', 'Argent que l’on te doit'), field('debts', 'Dettes à payer'))), part('Nisab', 'Le seuil à partir duquel la zakat est due.', h('div', { class: 'card stack' },
+      field('stock', 'Marchandises et placements'), field('owed', 'Argent que l’on te doit'), field('debts', 'Dettes à payer'))), part('Nisab', 'Le seuil à partir duquel la zakat est due', h('div', { class: 'card stack' },
       segmented('Nisab', [['gold', 'Or (85 g)'], ['silver', 'Argent (595 g)']], v.basis || 'gold', (basis) => set({ basis })),
       h('label', { class: 'setting switch' }, h('span', {}, 'Cours automatique', h('small', { class: 'muted' }, 'Prix du jour, mis à jour quand tu ouvres cette page')),
         h('input', { type: 'checkbox', role: 'switch', checked: auto(), onchange: (e) => { set({ auto: e.target.checked }); follow(true); } })),
