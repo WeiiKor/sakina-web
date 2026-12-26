@@ -103,8 +103,8 @@ function route() {
   const tab = TABS.find((x) => x.id === id) || TABS[0];
   // Sur iPhone, le Tafsir n'a pas sa place dans la barre : il dépend du Coran.
   const marked = settingsPage ? '' : tab.id === 'tafsir' && !wide.matches ? 'coran' : tab.id;
-  const now = { hash, tab: settingsPage ? 'reglages' : tab.id, depth: settingsPage ? 9 : params.filter(Boolean).length };
-  const kind = !here ? 'fade' : goingBack ? 'pop' : settingsPage ? 'push' : here.tab === 'reglages' ? 'pop' : here.tab !== now.tab ? 'fade' : now.depth > here.depth ? 'push' : now.depth < here.depth ? 'pop' : 'fade';
+  const now = { hash, tab: settingsPage ? 'reglages' : tab.id, depth: (settingsPage ? 9 : 0) + params.filter(Boolean).length };
+  const kind = !here ? 'fade' : goingBack || (settingsPage && here.tab === 'reglages' && now.depth < here.depth) ? 'pop' : settingsPage ? 'push' : here.tab === 'reglages' ? 'pop' : here.tab !== now.tab ? 'fade' : now.depth > here.depth ? 'push' : now.depth < here.depth ? 'pop' : 'fade';
 
   if (here && kind !== 'pop' && here.hash !== hash && (here.tab !== now.tab || here.depth < now.depth)) parents.set(hash, here.hash || '#/prieres');
   goingBack = false;
@@ -116,13 +116,13 @@ function route() {
   }
   movePill(Boolean(here));
   updateBadge();
-  document.title = `${t(settingsPage ? 'Réglages' : tab.label)} · Sakina`;
+  document.title = `${t(settingsPage ? (params[0] === 'sources' ? 'Sources' : 'Réglages') : tab.label)} · Sakina`;
   settle?.();
   view.className = '';
   view.replaceChildren();
   scrollTo(0, 0);
   here = now;
-  cleanup = settingsPage ? renderSettings(view) : tab.render(view, params) || null;
+  cleanup = settingsPage ? renderSettings(view, params) : tab.render(view, params) || null;
   if (kind === 'pop' && scrolls.get(hash)) restoreScroll(scrolls.get(hash));
   enter(kind);
 }

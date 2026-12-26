@@ -80,16 +80,30 @@ const toggle = (label, hint, checked, onchange) => h('label', { class: 'setting 
   h('input', { type: 'checkbox', role: 'switch', checked, onchange: (e) => onchange(e.target.checked) }));
 
 const SOURCES = [
-  ['Texte arabe du Coran', 'Tanzil Project', 'https://tanzil.net'],
-  ['Traduction du Coran', { fr: 'Muhammad Hamidullah, 1.0.5 (QuranEnc.com)', tr: 'Diyanet İşleri (tanzil.net)', en: 'Saheeh International, 1.1.2 (QuranEnc.com)', ar: '' }[LANG], LANG === 'tr' ? 'https://tanzil.net/trans/' : 'https://quranenc.com'],
-  ['Couleurs du tajwid', 'quran-tajweed, CC BY 4.0', 'https://github.com/cpfair/quran-tajweed'],
-  ['Récitations du Coran', 'EveryAyah, Quran.com', 'https://everyayah.com'],
-  ['Invocations', 'Hisn al-Muslim', 'https://www.hisnmuslim.com'],
-  ['Adhans', 'AlAdhan', 'https://aladhan.com'],
-  ['Mosquées et carte', '© OpenStreetMap', 'https://www.openstreetmap.org/copyright'],
-].filter(([, by]) => by);
+  ['Coran', [
+    ['Texte arabe du Coran', 'Tanzil Project', 'https://tanzil.net'],
+    ['Traduction du Coran', { fr: 'Muhammad Hamidullah, 1.0.5 (QuranEnc.com)', tr: 'Diyanet İşleri (tanzil.net)', en: 'Saheeh International, 1.1.2 (QuranEnc.com)', ar: '' }[LANG], LANG === 'tr' ? 'https://tanzil.net/trans/' : 'https://quranenc.com'],
+    ['Couleurs du tajwid', 'quran-tajweed, CC BY 4.0', 'https://github.com/cpfair/quran-tajweed'],
+    ['Récitations du Coran', 'EveryAyah, Quran.com', 'https://everyayah.com'],
+  ]],
+  ['Autres', [
+    ['Invocations', 'Hisn al-Muslim', 'https://www.hisnmuslim.com'],
+    ['Adhans', 'AlAdhan', 'https://aladhan.com'],
+    ['Mosquées et carte', '© OpenStreetMap', 'https://www.openstreetmap.org/copyright'],
+  ]],
+];
 
-export function renderSettings(root) {
+/** Les sources, sur leur propre page. */
+function renderSources(root) {
+  const row = ([name, by, url]) => h('a', { class: 'link-row', href: url, target: '_blank', rel: 'noopener noreferrer' },
+    h('span', {}, h('span', { class: 'muted' }, name), h('strong', {}, by)), icon('next'));
+  root.replaceChildren(subHead('Sources', '#/reglages'), h('div', { class: 'narrow parts' },
+    SOURCES.map(([title, rows]) => part(title, null, h('div', { class: 'links' }, rows.filter(([, by]) => by).map(row))))));
+  return null;
+}
+
+export function renderSettings(root, [page] = []) {
+  if (page === 'sources') return renderSources(root);
   const reader = (key) => (on) => save({ reader: { ...settings.reader, [key]: on } });
 
   const placeRow = h('div', { class: 'links' });
@@ -179,7 +193,6 @@ export function renderSettings(root) {
         : 'Si un widget reste vide, ou si ses heures diffèrent de l’app : appuie longtemps dessus, touche « Modifier le widget », puis choisis ta ville et ta méthode de calcul.'))),
     part('Hors connexion', null, menu([{ href: '#/coran/hors-ligne', icon: 'play', title: 'Récitations à télécharger', detail: 'Pour écouter sans internet' }, { href: '#/tafsir', icon: 'tafsir', title: 'Tafsirs à télécharger', detail: 'Le Coran est déjà dans l’app' }])),
     dataSection(),
-    part('Sources', 'D’où viennent les textes et les sons.', h('div', { class: 'links' }, SOURCES.map(([name, by, url]) => h('a', { class: 'link-row', href: url, target: '_blank', rel: 'noopener noreferrer' },
-      h('span', {}, h('span', { class: 'muted' }, name), h('strong', {}, by)), icon('next')))))));
+    part('À propos', null, menu([{ href: '#/reglages/sources', icon: 'book', title: 'Sources', detail: 'D’où viennent les textes et les sons' }]))));
   return null;
 }
