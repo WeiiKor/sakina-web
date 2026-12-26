@@ -14,6 +14,7 @@ import { KINDS, EVENTS } from './events.js';
 import { L, proofList } from './salat-view.js';
 import { kaaba, kaabaIcon } from './kaaba.js';
 import { hadithPage } from './hadith-view.js';
+import { isHadithRead } from './hadith-day.js';
 import { startCompass, openCalibration } from './compass.js';
 
 const head = (title, back = '#/prieres') => subHead(title, back);
@@ -456,9 +457,9 @@ const TOOLS = {
   rattraper: ['Jours à rattraper', 'check', makeupPage],
   hadith: ['Hadith du jour', 'book', hadithPage],
 };
-const HIDDEN = ['rattraper', 'hadith']; // ouvertes depuis Ramadan et l'écran Horaires
+const HIDDEN = ['rattraper']; // ouverte depuis Ramadan
 export const isTool = (id) => id in TOOLS;
 export const renderTool = (root, id) => TOOLS[id][2](root);
 export const prayerTools = () => h('div', { class: 'tiles' }, Object.entries(TOOLS).filter(([id]) => !HIDDEN.includes(id)).map(([id, [name, symbol]]) =>
-  h('a', { class: 'tile', href: `#/prieres/${id}` }, typeof symbol === 'string' ? icon(symbol) : symbol(), h('span', {}, h('strong', {}, name)))));
+  h('a', { class: id === 'hadith' && !isHadithRead() ? 'tile unread-tile' : 'tile', href: `#/prieres/${id}` }, typeof symbol === 'string' ? icon(symbol) : symbol(), h('span', {}, h('strong', {}, name)))));
 

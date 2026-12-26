@@ -9,6 +9,8 @@ import { dueSurahs } from './revision.js';
 import { kahfDue, KAHF_LINK } from './kahf.js';
 import { zakatDue, zakatMessage, ZAKAT_LINK } from './hawl.js';
 import { NATIVE, startNative, requestNativePermission, forgetSound, testNative, ringsAsAlarm } from './native.js';
+import { hadithMessage, HADITH_LINK } from './hadith-day.js';
+import { dayKey } from './progress.js';
 import { clock } from './prayer-times.js';
 import { ANDROID } from './android.js';
 
@@ -225,6 +227,24 @@ function remindRevision(showBanner) {
   playSound('chime');
 }
 
+/** Hadith du jour, à l'heure choisie, s'il n'est pas déjà lu. */
+function remindHadith(showBanner) {
+  const KEY = 'sakina.hadith-done';
+  if (!settings.hadith.on) return;
+  const now = new Date();
+  const at = new Date(now);
+  at.setHours(...settings.hadith.at.split(':').map(Number), 0, 0);
+  const today = dayKey();
+  const mark = `${today} ${settings.hadith.at}`; // une heure changée dans la journée compte de nouveau
+  if (now < at || now - at > LATE || localStorage.getItem(KEY) === mark) return;
+  localStorage.setItem(KEY, mark);
+  const message = hadithMessage(today);
+  if (!message) return;
+  showBanner(message.title, 'Il t’attend, touche « Ouvrir ».', HADITH_LINK);
+  systemNotification(message.title, message.body, 'double', HADITH_LINK).catch(() => {});
+  playSound('chime');
+}
+
 /** Al-Kahf : jeudi soir après le Maghrib et vendredi matin après le Fajr, tant qu'elle n'est pas notée comme lue. */
 function remindKahf(showBanner) {
   const KEY = 'sakina.kahf-done';
@@ -259,6 +279,7 @@ export function startAlerts(showBanner) {
   if (ANDROID) return; // Android prévient lui-même, app ouverte ou fermée
   const check = () => {
     remindRevision(showBanner);
+    remindHadith(showBanner);
     remindKahf(showBanner);
     remindZakat(showBanner);
     if (!settings.place) return;

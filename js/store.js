@@ -34,6 +34,7 @@ const DEFAULTS = {
   quiz: { source: 'range', from: [78, 1], to: [114, 6], mode: 'choice' }, // « Devine la suite »
   reviseAt: '',           // heure du rappel de révision
   kahf: { evening: true, morning: true, delay: 30, read: '' },
+  hadith: { read: '', on: false, at: '08:00' }, // hadith du jour : dernier jour lu, rappel, heure
   tracker: {},            // { 'AAAA-MM-JJ': ['fajr', ...] }
   qada: {},               // prières et jours de jeûne à rattraper
   makeup: [],             // jours de jeûne à rattraper : { id, year, day, done }

@@ -9,7 +9,7 @@ import {
 import { DAILY_PRAYERS, today, timesFor, nextPrayer } from './schedule.js';
 import { bellButton } from './alerts-view.js';
 import { zakatCard } from './hawl.js';
-import { hadithCard } from './hadith-view.js';
+import { hadithButton } from './hadith-view.js';
 import { isTicked, toggleTick } from './progress.js';
 import { skyCard } from './sky.js';
 import { hijriText } from './calendar.js';
@@ -263,7 +263,7 @@ export function renderPrayer(root, [tool] = []) {
 
     root.replaceChildren(
       mainHead('Horaires',
-        h('button', { type: 'button', class: 'place', onclick: () => openPanel('Changer de lieu', placePicker(() => { closePanel(); draw(); })) }, icon('pin'), place.name)),
+        h('button', { type: 'button', class: 'place', onclick: () => openPanel('Changer de lieu', placePicker(() => { closePanel(); draw(); })) }, icon('pin'), h('span', {}, place.name)), hadithButton()),
       zakatCard(),
       h('div', { class: 'prayer-grid' },
         sky,
@@ -285,7 +285,6 @@ export function renderPrayer(root, [tool] = []) {
               h('span', {}, h('span', { class: 'muted' }, 'Méthode de calcul'), h('strong', {}, method.name)), icon('next')),
             atMosque && h('button', { type: 'button', class: 'link-row', onclick: () => (mosque ? openMosqueEditor(mosque, () => draw()) : openMosquePicker(() => draw())) },
               h('span', {}, h('span', { class: 'muted' }, 'Mosquée'), h('strong', {}, mosque ? mosque.name : 'Choisir une mosquée voisine')), icon('next'))))),
-      hadithCard(),
       part('Outils', null, prayerTools()));
   };
 

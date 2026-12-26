@@ -100,7 +100,7 @@ function push(alertFor, reminders) {
   ANDROID.setSettings(json);
 }
 
-/** reminders() rend les rappels autres que les prières : Al-Kahf, révision, zakat. */
+/** reminders() rend les rappels autres que les prières : Al-Kahf, révision, hadith, zakat. */
 export function startAndroid(alertFor, reminders) {
   takeTicks();
   let timer;

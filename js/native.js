@@ -6,6 +6,7 @@ import { DAILY_PRAYERS, today, timesFor, mainTime } from './schedule.js';
 import { addDays, clock, localToMs } from './prayer-times.js';
 import { kahfWeek, KAHF_LINK } from './kahf.js';
 import { zakatReminders, zakatMessage, ZAKAT_LINK } from './hawl.js';
+import { hadithMessage, HADITH_LINK } from './hadith-day.js';
 import { dayKey } from './progress.js';
 import { t } from './i18n.js';
 import { ANDROID, startAndroid, androidPermission } from './android.js';
@@ -39,6 +40,18 @@ function reviseReminders(days, now) {
   });
 }
 
+/** Hadith du jour, sur `days` jours : le texte est dans la notification. */
+function hadithReminders(days, now) {
+  if (!settings.hadith.on) return [];
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return Array.from({ length: days }, (_, n) => dayKey(now + n * 864e5)).flatMap((key) => {
+    const message = hadithMessage(key);
+    if (!message) return [];
+    const [y, m, d] = key.split('-').map(Number);
+    return [{ at: localToMs({ y, m, d }, settings.hadith.at, zone), ...message, sound: 'chime', link: HADITH_LINK }];
+  });
+}
+
 const zakatNotes = (now) => zakatReminders().filter((r) => r.at > now).map((r) => {
   const [title, body] = zakatMessage(r.soon);
   return { at: r.at, title, body, sound: 'chime', link: ZAKAT_LINK };
@@ -63,7 +76,7 @@ export function planNotifications(alertFor, now = Date.now(), ringing = new Set(
     }
     list.push(...kahfReminders(3));
   }
-  list.push(...reviseReminders(14, now));
+  list.push(...reviseReminders(14, now), ...hadithReminders(14, now));
   const future = list.filter((x) => x.at > now).sort((a, b) => a.at - b.at);
   // Places réservées : la zakat est trop lointaine pour rivaliser avec les prières.
   const zakat = zakatNotes(now);
@@ -286,7 +299,7 @@ export async function testNative({ id, fr }, { sound }, sources) {
 export function startNative(alertFor, sources) {
   if (!NATIVE) return;
   if (ANDROID) {
-    startAndroid(alertFor, () => { const now = Date.now(); return [...kahfReminders(9), ...reviseReminders(60, now), ...zakatNotes(now)].filter((x) => x.at > now); });
+    startAndroid(alertFor, () => { const now = Date.now(); return [...kahfReminders(9), ...reviseReminders(60, now), ...hadithReminders(60, now), ...zakatNotes(now)].filter((x) => x.at > now); });
     return;
   }
   const open = (link) => { if (typeof link === 'string' && link.startsWith('#/')) window.location.hash = link; };

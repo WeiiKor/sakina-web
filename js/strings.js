@@ -146,6 +146,15 @@ export const TR_EN_AR = [
   ['Matin et soir', 'Sabah ve akşam', 'Morning and evening', 'الصباح والمساء'], ['Teinte', 'Renk tonu', 'Hue', 'درجة اللون'], ['Intensité', 'Canlılık', 'Intensity', 'شدة اللون'],
   ['La clarté se règle toute seule, pour que les textes restent lisibles.', 'Yazılar okunaklı kalsın diye parlaklık kendiliğinden ayarlanır.', 'Brightness adjusts itself so that text stays readable.', 'يُضبط السطوع تلقائيًا لتبقى النصوص واضحة.'],
 
+  // Hadith du jour
+  ['Hadith du jour, pas encore lu', 'Günün hadisi, henüz okunmadı', 'Hadith of the day, not read yet', 'حديث اليوم، لم يُقرأ بعد'], ['Hadith favori', 'Favori hadis', 'Favourite hadith', 'حديث مفضل'], ['Dans mes favoris', 'Favorilerimde', 'In my favourites', 'في مفضلاتي'], ['Ajouter aux favoris', 'Favorilere ekle', 'Add to favourites', 'إضافة إلى المفضلة'],
+  ['Ajouté à tes hadiths favoris, juste en dessous.', 'Favori hadislerine eklendi, hemen aşağıda.', 'Added to your favourite hadiths, just below.', 'أُضيف إلى أحاديثك المفضلة، في الأسفل.'], ['Rappel', 'Hatırlatma', 'Reminder', 'تذكير'], ['Me prévenir chaque jour', 'Her gün haber ver', 'Notify me every day', 'نبّهني كل يوم'],
+  ['Il t’attend, touche « Ouvrir ».', 'Seni bekliyor, “Aç”a dokun.', 'It is waiting for you, tap “Open”.', 'بانتظارك، المس «فتح».'],
+  ['Touche le lien pour lire le hadith du jour.', 'Günün hadisini okumak için bağlantıya dokun.', 'Tap the link to read the hadith of the day.', 'المس الرابط لقراءة حديث اليوم.'],
+  ['Tu reçois le hadith même app fermée. Si tu l’as déjà lu ce jour-là, tu n’es pas dérangé.', 'Uygulama kapalıyken de hadis gelir. O gün okuduysan rahatsız edilmezsin.', 'You get the hadith even when the app is closed. If you have already read it that day, you are not disturbed.', 'يصلك الحديث حتى والتطبيق مغلق. وإن قرأته في ذلك اليوم فلن يصلك تنبيه.'],
+  ['L’app te prévient à cette heure si elle est ouverte. Pour un rappel même app fermée, ajoute-le à ton calendrier.', 'Uygulama açıksa bu saatte haber verir. Kapalıyken de hatırlatma için takvimine ekle.', 'The app notifies you at this time if it is open. For a reminder even when it is closed, add it to your calendar.', 'ينبهك التطبيق في هذا الوقت إن كان مفتوحًا. للتذكير حتى وهو مغلق أضفه إلى تقويمك.'],
+  ['Les notifications sont bloquées pour Sakina. Autorise-les dans les réglages du téléphone.', 'Sakina bildirimleri kapalı. Telefon ayarlarından izin ver.', 'Notifications are blocked for Sakina. Allow them in your phone settings.', 'إشعارات Sakina محظورة. اسمح بها في إعدادات الهاتف.'],
+
   // Révision des sourates
   ['Réviser mes sourates', 'Surelerimi tekrar et', 'Revise my surahs', 'مراجعة سوري'], ['Les sourates que je connais', 'Bildiğim sureler', 'The surahs I know', 'السور التي أحفظها'],
   ['Coche les sourates que tu connais déjà et choisis un rythme. L’app répartit les révisions sur les jours et te dit chaque jour lesquelles revoir.', 'Bildiğin sureleri işaretle ve bir aralık seç. Uygulama tekrarları günlere dağıtır ve her gün hangilerini tekrar edeceğini söyler.', 'Tick the surahs you already know and choose how often to revise them. The app spreads the revisions over the days and tells you each day which ones to go over.', 'حدد السور التي تحفظها واختر وتيرة المراجعة. يوزع التطبيق المراجعات على الأيام ويخبرك كل يوم بما تراجعه.'],
@@ -442,6 +451,9 @@ export const PATTERNS = [
   [/^Total : (\d+)$/, `Toplam: ${S(1)}`, `Total: ${S(1)}`, `المجموع: ${S(1)}`],
   [/^(\d+) versets peuvent être posés$/, `${S(1)} âyet sorulabilir`, `Verses that can come up: ${S(1)}`, `آيات يمكن السؤال عنها: ${S(1)}`],
   [/^(\d+) sur (\d+) justes$/, `${S(2)} cevaptan ${S(1)} doğru`, `${S(1)} of ${S(2)} correct`, `${S(1)} صحيحة من ${S(2)}`],
+  [/^Mes hadiths favoris \((\d+)\)$/, `Favori hadislerim (${S(1)})`, `My favourite hadiths (${S(1)})`, `أحاديثي المفضلة (${S(1)})`],
+  [/^Voir les (\d+) favoris$/, `${S(1)} favoriyi göster`, `Show all ${S(1)} favourites`, `عرض ${S(1)} من المفضلة`],
+  [/^Retirer des favoris : (.+)$/, `Favorilerden çıkar: ${S(1)}`, `Remove from favourites: ${S(1)}`, `إزالة من المفضلة: ${S(1)}`],
   [/^versets (\d+) et (\d+)$/, `${S(1)}. ve ${S(2)}. âyetler`, `verses ${S(1)} and ${S(2)}`, `الآيتان ${S(1)} و${S(2)}`],
   [/^(\d+) invocations$/, `${S(1)} dua`, `${S(1)} supplications`, `${S(1)} ذكرًا`],
   [/^J−(\d+)$/, `${S(1)} gün`, `${S(1)} days`, `${S(1)} يومًا`],
