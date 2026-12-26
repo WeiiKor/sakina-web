@@ -240,7 +240,7 @@ function remindHadith(showBanner) {
   localStorage.setItem(KEY, mark);
   const message = hadithMessage(today);
   if (!message) return;
-  showBanner(message.title, 'Il t’attend, touche « Ouvrir ».', HADITH_LINK);
+  showBanner(message.title, '', HADITH_LINK);
   systemNotification(message.title, message.body, 'double', HADITH_LINK).catch(() => {});
   playSound('chime');
 }

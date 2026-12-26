@@ -14,7 +14,7 @@ export function showBanner(title, detail, link) {
   document.getElementById('alert')?.remove();
   const close = () => { stopSound(); banner.remove(); };
   const banner = h('div', { id: 'alert', role: 'alert' }, icon('bellOn'),
-    h('div', {}, h('strong', {}, title), h('span', {}, detail)),
+    h('div', {}, h('strong', {}, title), detail && h('span', {}, detail)),
     link && h('a', { class: 'btn', href: link, onclick: close }, 'Ouvrir'),
     h('button', { type: 'button', class: link ? 'icon-btn' : 'btn', 'aria-label': 'Arrêter', onclick: close }, link ? icon('close') : 'Arrêter'));
   document.body.append(banner);
