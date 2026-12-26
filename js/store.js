@@ -20,8 +20,7 @@ const DEFAULTS = {
   mosque: null,           // { name, lat, lon, times, jumua, updated }
   radius: 10,             // km, rubrique Mosquées
   navApp: 'apple',        // 'apple' | 'google' | 'waze'
-  alerts: {},             // { [prière]: { on, sound, vibration, before } }
-  alarm: false,           // iPhone : l'adhan sonne comme une alarme (iOS 26)
+  alerts: {},             // { [prière]: { on, sound, vibration, before, alarm } } ; alarm : l'iPhone sonne comme une alarme (iOS 26)
   mySounds: [],           // adhans importés : { id, name }
   reader: { colors: true, translation: true, phonetic: true, mask: false, size: 32, key: false },
   adhkarPhonetic: true,
@@ -63,6 +62,9 @@ function load() {
       saved.makeup = [...saved.makeup, ...Array.from({ length: saved.qada.fast }, (_, i) => ({ id: `old-${i}`, done: '' }))];
       saved.qada = { ...saved.qada, fast: 0 };
     }
+    // « Sonner comme une alarme » valait pour toutes les prières : chacune a maintenant le sien.
+    if (saved.alarm) saved.alerts = Object.fromEntries(Object.entries(saved.alerts).map(([id, a]) => [id, { alarm: true, ...a }]));
+    delete saved.alarm;
     // La version 1.2 n'avait qu'un seul signet.
     if (saved.bookmark) saved.bookmarks = [saved.bookmark, ...saved.bookmarks];
     delete saved.bookmark;

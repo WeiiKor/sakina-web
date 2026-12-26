@@ -128,18 +128,18 @@ export function openAlert(prayer, refresh) {
       },
     }, icon('bellOn'), 'Vérifier le son des notifications'), status].filter(Boolean));
 
-  // iOS 26 : l'adhan sonne comme une alarme. Le réglage vaut pour toutes les prières.
+  // iOS 26 : l'adhan sonne comme une alarme, prière par prière.
   const alarm = NATIVE && !ANDROID && h('label', { class: 'setting switch', hidden: true },
-    h('span', {}, 'Sonner comme une alarme', h('small', { class: 'muted' }, 'Pour toutes les prières. L’iPhone sonne même en silencieux et la montre est prévenue.')),
+    h('span', {}, 'Sonner comme une alarme', h('small', { class: 'muted' }, 'Pour cette prière seulement. L’iPhone sonne même en silencieux et la montre est prévenue.')),
     h('input', {
-      type: 'checkbox', role: 'switch', checked: settings.alarm,
+      type: 'checkbox', role: 'switch', checked: alert.alarm,
       onchange: async (e) => {
         const box = e.target;
         if (box.checked && await requestAlarms().catch(() => 'denied') !== 'granted') {
           box.checked = false;
           toast('Autorise les alarmes pour Sakina dans Réglages de l’iPhone.');
         }
-        save({ alarm: box.checked });
+        saveAlert(prayer.id, { alarm: box.checked });
       },
     }));
   if (alarm) alarmState().then((state) => { alarm.hidden = state === 'unsupported'; }).catch(() => {});

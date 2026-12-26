@@ -35,7 +35,7 @@ export const VIBRATIONS = {
 };
 export const canVibrate = 'vibrate' in navigator;
 
-const DEFAULT = { on: false, sound: 'alafasy-1', vibration: 'double', before: 0 };
+const DEFAULT = { on: false, sound: 'alafasy-1', vibration: 'double', before: 0, alarm: false };
 export const alertFor = (id) => ({ ...DEFAULT, ...settings.alerts[id] });
 export const saveAlert = (id, patch) => save({ alerts: { ...settings.alerts, [id]: { ...alertFor(id), ...patch } } });
 

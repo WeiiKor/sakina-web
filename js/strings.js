@@ -313,7 +313,7 @@ export const TR_EN_AR = [
   ['Choisis d’abord ta ville.', 'Önce şehrini seç.', 'Choose your city first.', 'اختر مدينتك أولًا.'],
   ['Ajouter mes prières', 'Namazlarımı ekle', 'Add my prayers', 'أضف صلواتي'],
   ['Sonner comme une alarme', 'Alarm gibi çal', 'Ring like an alarm', 'رنين كمنبّه'],
-  ['Pour toutes les prières. L’iPhone sonne même en silencieux et la montre est prévenue.', 'Bütün namazlar için. iPhone sessizde bile çalar, saate de haber gider.', 'For all prayers. The iPhone rings even in silent mode and the watch is alerted.', 'لجميع الصلوات. يرن الآيفون حتى في الوضع الصامت وتُنبَّه الساعة.'],
+  ['Pour cette prière seulement. L’iPhone sonne même en silencieux et la montre est prévenue.', 'Yalnızca bu namaz için. iPhone sessizde bile çalar, saate de haber gider.', 'For this prayer only. The iPhone rings even in silent mode and the watch is alerted.', 'لهذه الصلاة فقط. يرن الآيفون حتى في الوضع الصامت وتُنبَّه الساعة.'],
   ['Autorise les alarmes pour Sakina dans Réglages de l’iPhone.', 'iPhone Ayarlar’da Sakina için alarmlara izin ver.', 'Allow alarms for Sakina in iPhone Settings.', 'اسمح بالمنبّهات لتطبيق Sakina في إعدادات الآيفون.'],
   ['Essai impossible.', 'Deneme yapılamadı.', 'The test could not start.', 'تعذّرت التجربة.'],
   ['Les notifications de Sakina sont coupées. Rallume-les dans Réglages de l’iPhone, Notifications, Sakina.', 'Sakina bildirimleri kapalı. iPhone Ayarlar, Bildirimler, Sakina bölümünden aç.', 'Sakina notifications are off. Turn them on in iPhone Settings, Notifications, Sakina.', 'إشعارات سكينة متوقفة. فعّلها من إعدادات الآيفون، الإشعارات، Sakina.'],

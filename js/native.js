@@ -227,8 +227,8 @@ export const requestAlarms = async () => (await plugin('Sakina').requestAlarms()
 async function setAlarms(alertFor) {
   if (!hasAlarms()) return new Set();
   const now = Date.now();
-  const on = settings.alarm && await alarmState() === 'granted';
-  const wanted = on ? planNotifications(alertFor, now).filter((x) => x.prayer && x.sound !== 'none' && x.at < now + ALARM_DAYS * 864e5) : [];
+  const on = DAILY_PRAYERS.some((p) => alertFor(p.id).alarm) && await alarmState() === 'granted';
+  const wanted = on ? planNotifications(alertFor, now).filter((x) => x.prayer && alertFor(x.prayer).alarm && x.sound !== 'none' && x.at < now + ALARM_DAYS * 864e5) : [];
   const { kept } = await plugin('Sakina').setAlarms({ alarms: wanted.map((x) => ({ id: alarmId(x.at), at: x.at, title: x.title, sound: soundName(x.sound).sound, stop: t('Arrêter') })) });
   const ids = new Set(kept.map((id) => id.toUpperCase()));
   const times = wanted.map((x) => x.at).filter((at) => ids.has(alarmId(at)));
@@ -252,7 +252,7 @@ export async function syncNotifications(alertFor, sources) {
     if ((await plugin('LocalNotifications').checkPermissions()).display !== 'granted') return;
     await findBundled();
     const plan = planNotifications(alertFor);
-    const signature = JSON.stringify([plan, settings.alarm]);
+    const signature = JSON.stringify([plan, DAILY_PRAYERS.map((p) => alertFor(p.id).alarm)]);
     if (signature === lastPlan && (!retryAt || Date.now() < retryAt)) return;
 
     // D'abord les rappels, tout de suite : préparer un adhan est long, et iOS fige l'app dès qu'on la quitte.
@@ -282,11 +282,11 @@ export async function nativeStatus() {
 
 export const TEST_SECONDS = 15;
 /** Une vraie notification de prière, dans quelques secondes, à entendre app fermée. */
-export async function testNative({ id, fr }, { sound }, sources) {
+export async function testNative({ id, fr }, { sound, alarm }, sources) {
   if (ANDROID) { ANDROID.tryLater(id, TEST_SECONDS); return; }
   await findBundled();
   if (sound !== 'none') await soundFile(sound, sources).catch(() => {}); // l'essai doit faire entendre le vrai adhan
-  if (settings.alarm && sound !== 'none' && await alarmState() === 'granted') {
+  if (alarm && sound !== 'none' && await alarmState() === 'granted') {
     await plugin('Sakina').testAlarm({ alarm: { id: '00000000-0000-4000-8000-FFFFFFFFFFFF', at: Date.now() + TEST_SECONDS * 1000, title: t(`C’est l’heure de ${fr}`), sound: soundName(sound).sound, stop: t('Arrêter') } });
     return;
   }
