@@ -79,6 +79,16 @@ const toggle = (label, hint, checked, onchange) => h('label', { class: 'setting 
   h('span', {}, label, hint && h('small', { class: 'muted' }, hint)),
   h('input', { type: 'checkbox', role: 'switch', checked, onchange: (e) => onchange(e.target.checked) }));
 
+const SOURCES = [
+  ['Texte arabe du Coran', 'Tanzil Project', 'https://tanzil.net'],
+  ['Traduction du Coran', { fr: 'Muhammad Hamidullah, 1.0.5 (QuranEnc.com)', tr: 'Diyanet İşleri (tanzil.net)', en: 'Saheeh International, 1.1.2 (QuranEnc.com)', ar: '' }[LANG], LANG === 'tr' ? 'https://tanzil.net/trans/' : 'https://quranenc.com'],
+  ['Couleurs du tajwid', 'quran-tajweed, CC BY 4.0', 'https://github.com/cpfair/quran-tajweed'],
+  ['Récitations du Coran', 'EveryAyah, Quran.com', 'https://everyayah.com'],
+  ['Invocations', 'Hisn al-Muslim', 'https://www.hisnmuslim.com'],
+  ['Adhans', 'AlAdhan', 'https://aladhan.com'],
+  ['Mosquées et carte', '© OpenStreetMap', 'https://www.openstreetmap.org/copyright'],
+].filter(([, by]) => by);
+
 export function renderSettings(root) {
   const reader = (key) => (on) => save({ reader: { ...settings.reader, [key]: on } });
 
@@ -167,7 +177,9 @@ export function renderSettings(root) {
       h('p', { class: 'muted' }, widgetsLinked()
         ? 'Tes widgets suivent les réglages et le suivi de l’app.'
         : 'Si un widget reste vide, ou si ses heures diffèrent de l’app : appuie longtemps dessus, touche « Modifier le widget », puis choisis ta ville et ta méthode de calcul.'))),
-    part('Hors connexion', null, menu([{ href: '#/tafsir', icon: 'tafsir', title: 'Coran et tafsirs à télécharger' }])),
-    dataSection()));
+    part('Hors connexion', null, menu([{ href: '#/tafsir', icon: 'tafsir', title: 'Tafsirs à télécharger', detail: 'Le Coran est déjà dans l’app' }])),
+    dataSection(),
+    part('Sources', 'D’où viennent les textes et les sons.', h('div', { class: 'links' }, SOURCES.map(([name, by, url]) => h('a', { class: 'link-row', href: url, target: '_blank', rel: 'noopener noreferrer' },
+      h('span', {}, h('span', { class: 'muted' }, name), h('strong', {}, by)), icon('next')))))));
   return null;
 }

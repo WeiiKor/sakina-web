@@ -8,7 +8,7 @@ const TWINS = new Map('2:1,5,47,122,134,141,162 3:1,88,89 5:10,86 6:4,10,15 7:78
   .split(' ').map((x) => { const [s, list] = x.split(':'); return [Number(s), new Set(list.split(',').map(Number))]; }));
 
 /** Texte d'un verset sans le balisage tajwid ni son numéro. */
-export const plain = (verse) => verse.text.replace(/<span.*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
+export const plain = (verse) => verse.text.replace(/<[^>]+>/g, '').replace(/ (?=[\u06D6-\u06DC])/g, '\u200c').trim();
 
 /** Les lettres seules, pour reconnaître deux versets écrits pareil. */
 export const letters = (text) => text.normalize('NFD').replace(/[^\p{L}]/gu, '').replace(/ـ/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي');

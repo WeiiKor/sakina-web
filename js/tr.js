@@ -175,7 +175,7 @@ export const TR = {
   'Turc': 'Türkçe',
   'Arabe': 'Arapça',
   'Anglais': 'İngilizce',
-  'Choisis les commentaires à garder sur l’appareil. Pour lire celui d’un verset, touche « Tafsir » sous ce verset dans le Coran.': 'Cihazda saklamak istediğin tefsirleri seç. Bir âyetin tefsirini okumak için Kur’an bölümünde âyetin altındaki “Tefsir”e dokun.',
+  'Le Coran est déjà dans l’app. Choisis ici les commentaires à garder sur l’appareil. Pour lire celui d’un verset, touche « Tafsir » sous ce verset dans le Coran.': 'Cihazda saklamak istediğin tefsirleri seç. Bir âyetin tefsirini okumak için Kur’an bölümünde âyetin altındaki “Tefsir”e dokun.',
   'Texte': 'Metin',
   'Le Coran complet': 'Kur’an’ın tamamı',
   'Disponible hors ligne': 'Çevrimdışı kullanılabilir',

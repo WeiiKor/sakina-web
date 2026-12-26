@@ -1,8 +1,8 @@
 // Coquille de l'app : réseau d'abord (mises à jour immédiates), cache en secours hors ligne.
-// Les sourates et les tafsirs ne passent pas ici : ils sont rangés dans IndexedDB (js/store.js).
-const CACHE = 'sakina-v38';
+// Les tafsirs ne passent pas ici : ils sont rangés dans IndexedDB (js/store.js).
+const CACHE = 'sakina-v39';
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/surahs.json', 'data/adhkar.json', 'data/pages.json',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/surahs.json', 'data/adhkar.json', 'data/pages.json', 'data/coran-ar.json', 'data/coran-fr.json', 'data/coran-tr.json', 'data/coran-en.json',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/prayer-times.js', 'js/prayer-view.js',
   'js/mosques.js', 'js/mosques-view.js', 'js/map.js', 'js/quran.js', 'js/quran-view.js', 'js/tajwid-rules.js',
   'js/i18n.js', 'js/tr.js', 'js/tajwid-tr.js', 'js/tajwid-en.js', 'js/strings.js', 'js/recitation.js',
@@ -53,6 +53,8 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    // Le Coran est lourd et ne change qu'avec le numéro de version : la copie d'abord.
+    if (/\/data\/coran-/.test(request.url)) { const hit = await cache.match(request); if (hit) return hit; }
     try {
       const res = await fetch(request);
       if (res.ok) await cache.put(request, res.clone());

@@ -63,7 +63,7 @@ async function favoritesPage(root, alive, only = 'v') {
     const [a, b] = ref.split(':').map(Number);
     if (kind === 'v') {
       const verse = (await getSurah(a))[b - 1];
-      return { id, href: `#/coran/${a}/${b}`, title: `${all[a - 1].name}, verset ${b}`, arabic: verse.text.replace(/<span.*?<\/span>/g, '').replace(/<[^>]+>/g, ''), meaning: verse.meaning };
+      return { id, href: `#/coran/${a}/${b}`, title: `${all[a - 1].name}, verset ${b}`, arabic: plain(verse), meaning: verse.meaning };
     }
     const moment = a === 1 && momentOf(b);
     const chapter = moment ? momentChapter(book[0], moment) : book[a - 1];

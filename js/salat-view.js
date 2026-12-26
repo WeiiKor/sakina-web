@@ -3,6 +3,7 @@
 import { h, icon, fold, mainHead, subHead, menu } from './ui.js';
 import { LANG } from './i18n.js';
 import { getSurah, surahs } from './quran.js';
+import { plain } from './quiz.js';
 import { SECTIONS, STATUS, COLLECTIONS, GRADES } from './salat.js';
 
 const COLUMN = { fr: 0, tr: 1, en: 2, ar: 3 }[LANG];
@@ -15,7 +16,7 @@ async function verseProof(box, ref) {
     const [all, verses] = await Promise.all([surahs(), getSurah(s)]);
     const verse = verses[a - 1];
     box.replaceChildren(
-      h('p', { class: 'dhikr-ar', lang: 'ar', dir: 'rtl' }, verse.text.replace(/<span.*?<\/span>/g, '').replace(/<[^>]+>/g, '')),
+      h('p', { class: 'dhikr-ar', lang: 'ar', dir: 'rtl' }, plain(verse)),
       verse.meaning && h('p', {}, verse.meaning),
       h('a', { class: 'proof-ref', href: `#/coran/${s}/${a}` }, `${all[s - 1].name}, verset ${a}`));
   } catch {

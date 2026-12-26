@@ -1,7 +1,6 @@
 import { h, toast, openPanel, loading, failure, subHead } from './ui.js';
 import { settings, save } from './store.js';
 import { LANG, LOCALE, t as tr } from './i18n.js';
-import { downloadQuran, savedSurahCount } from './quran.js';
 import {
   TAFSIRS, LANG_NAMES, isInstalled, getTafsir, downloads, onDownload,
   installTafsir, cancelInstall, removeTafsir,
@@ -69,36 +68,10 @@ function moduleRow(t) {
     h('div', { class: 'module-actions' }, moduleActions(t)));
 }
 
-function quranModule() {
-  const actions = h('div', { class: 'module-actions' });
-  const draw = async () => {
-    const count = await savedSurahCount().catch(() => 0);
-    actions.replaceChildren(count === 114
-      ? h('span', { class: 'tag' }, 'Disponible hors ligne')
-      : h('button', {
-        type: 'button', class: 'btn',
-        onclick: async (e) => {
-          const button = e.currentTarget;
-          button.disabled = true;
-          button.textContent = tr('Téléchargement…');
-          try { await downloadQuran(); toast('Coran disponible hors ligne.'); } catch { toast('Le téléchargement a échoué. Vérifie la connexion, puis réessaie.'); }
-          draw();
-        },
-      }, 'Télécharger'));
-  };
-  draw();
-  return h('li', { class: 'module' },
-    h('div', { class: 'module-info' },
-      h('h3', {}, 'Le Coran complet'),
-      h('p', { class: 'muted' }, LANG === 'tr' ? 'Osmanî hat, tecvid ve Diyanet İşleri meali' : 'Texte uthmani, tajwid et traduction de Muhammad Hamidullah')),
-    actions);
-}
-
 export function renderLibrary(root) {
   root.append(
     subHead('Tafsir', '#/coran'),
-    h('p', { class: 'muted note' }, 'Choisis les commentaires à garder sur l’appareil. Pour lire celui d’un verset, touche « Tafsir » sous ce verset dans le Coran.'),
-    h('section', {}, h('h2', {}, 'Texte'), h('ul', { class: 'modules' }, quranModule())),
+    h('p', { class: 'muted note' }, 'Le Coran est déjà dans l’app. Choisis ici les commentaires à garder sur l’appareil. Pour lire celui d’un verset, touche « Tafsir » sous ce verset dans le Coran.'),
     ...[...new Set([LANG, 'ar', 'fr', 'tr', 'en'])].map((lang) => h('section', {},
       h('h2', {}, LANG_NAMES[lang]),
       h('ul', { class: 'modules' }, TAFSIRS.filter((t) => t.lang === lang).map(moduleRow)))),
