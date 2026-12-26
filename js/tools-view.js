@@ -461,5 +461,5 @@ const HIDDEN = ['rattraper']; // ouverte depuis Ramadan
 export const isTool = (id) => id in TOOLS;
 export const renderTool = (root, id) => TOOLS[id][2](root);
 export const prayerTools = () => h('div', { class: 'tiles' }, Object.entries(TOOLS).filter(([id]) => !HIDDEN.includes(id)).map(([id, [name, symbol]]) =>
-  h('a', { class: id === 'hadith' && !isHadithRead() ? 'tile unread-tile' : 'tile', href: `#/prieres/${id}` }, typeof symbol === 'string' ? icon(symbol) : symbol(), h('span', {}, h('strong', {}, name)))));
+  h('a', id === 'hadith' && !isHadithRead() ? { class: 'tile unread', href: `#/prieres/${id}`, 'aria-label': 'Hadith du jour, pas encore lu' } : { class: 'tile', href: `#/prieres/${id}` }, typeof symbol === 'string' ? icon(symbol) : symbol(), h('span', {}, h('strong', {}, name)))));
 

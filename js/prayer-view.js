@@ -9,7 +9,6 @@ import {
 import { DAILY_PRAYERS, today, timesFor, nextPrayer } from './schedule.js';
 import { bellButton } from './alerts-view.js';
 import { zakatCard } from './hawl.js';
-import { hadithButton } from './hadith-view.js';
 import { isTicked, toggleTick } from './progress.js';
 import { skyCard } from './sky.js';
 import { hijriText } from './calendar.js';
@@ -263,7 +262,7 @@ export function renderPrayer(root, [tool] = []) {
 
     root.replaceChildren(
       mainHead('Horaires',
-        h('button', { type: 'button', class: 'place', onclick: () => openPanel('Changer de lieu', placePicker(() => { closePanel(); draw(); })) }, icon('pin'), h('span', {}, place.name)), hadithButton()),
+        h('button', { type: 'button', class: 'place', onclick: () => openPanel('Changer de lieu', placePicker(() => { closePanel(); draw(); })) }, icon('pin'), h('span', {}, place.name))),
       zakatCard(),
       h('div', { class: 'prayer-grid' },
         sky,

@@ -1,10 +1,10 @@
-// Hadith du jour : le rond de l'écran Horaires, qui brille tant qu'il n'est pas lu, et sa page.
+// Page « Hadith du jour ». Sa case, dans les outils des Horaires, scintille tant qu'il n'est pas lu (tools-view.js).
 
 import { h, icon, part, subHead, openPanel, closePanel, toast, undoable } from './ui.js';
 import { LANG, LOCALE, t } from './i18n.js';
 import { settings } from './store.js';
 import { HADITHS, hadithOf } from './hadiths.js';
-import { HADITH_LINK, hadithDay, isHadithRead, markHadithRead, setHadith, hadithId } from './hadith-day.js';
+import { HADITH_LINK, hadithDay, markHadithRead, setHadith, hadithId } from './hadith-day.js';
 import { hadithProof, L } from './salat-view.js';
 import { COLLECTIONS } from './salat.js';
 import { hijriText } from './calendar.js';
@@ -16,12 +16,6 @@ import { NATIVE } from './native.js';
 const SHOWN = 3; // au-delà, la liste se déplie
 const refOf = ([book, number]) => `${L(COLLECTIONS[book])} ${number}`;
 const proof = ([book, number, texts]) => hadithProof({ h: texts, s: [book, number], g: 'sahih' });
-
-/** Rond en haut des Horaires. */
-export const hadithButton = () => h('a', {
-  class: isHadithRead() ? 'icon-btn round' : 'icon-btn round unread', href: HADITH_LINK,
-  'aria-label': isHadithRead() ? 'Hadith du jour' : 'Hadith du jour, pas encore lu',
-}, icon('book'));
 
 /* ---------- Favoris ---------- */
 
