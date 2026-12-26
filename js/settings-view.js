@@ -168,7 +168,7 @@ export function renderSettings(root) {
     !NATIVE && calendarSection(), // dans l'app installée, iOS ne propose pas d'ajouter le fichier
     ANDROID && part('Widgets et montre', null, h('div', { class: 'card stack' },
       h('p', {}, 'Touche un widget pour l’ajouter à l’écran d’accueil.'),
-      h('div', { class: 'row wrap' }, [['next', 'Prochaine prière'], ['done', 'Prières faites'], ['ramadan', 'Ramadan'], ['dhikr', 'Dhikr'], ['tajwid', 'Tajwid']].map(([id, name]) =>
+      h('div', { class: 'row wrap' }, [['next', 'Prochaine prière'], ['day', 'Journée de prière'], ['hadith', 'Hadith du jour'], ['done', 'Prières faites'], ['ramadan', 'Ramadan'], ['dhikr', 'Dhikr'], ['tajwid', 'Tajwid']].map(([id, name]) =>
         h('button', { type: 'button', class: 'chip', onclick: () => { if (!ANDROID.pinWidget(id)) toast('Appuie longtemps sur l’écran d’accueil, touche « Widgets », puis cherche Sakina.'); } }, name))),
       h('p', { class: 'muted' }, 'Sur une Galaxy Watch, l’app Sakina reçoit ta ville, tes réglages et ton suivi depuis ce téléphone.'),
       h('button', { type: 'button', class: 'btn', onclick: () => ANDROID.openAlarmSettings() }, icon('bell'), 'Vérifier les autorisations de l’adhan'))),

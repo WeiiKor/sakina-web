@@ -86,7 +86,7 @@ export const HADITHS = [
   ['m', 671, ['« Les lieux les plus aimés d’Allah sont les mosquées. »', '“Allah’ın en sevdiği yerler mescitlerdir.”', '“The places most beloved to Allah are the mosques.”', '«أَحَبُّ الْبِلاَدِ إِلَى اللَّهِ مَسَاجِدُهَا»']],
 ];
 
-const FIRST = 20812; // 25 décembre 2026, en jours depuis 1970
+export const FIRST = 20812; // 25 décembre 2026, en jours depuis 1970
 
 /** Le hadith d'un jour ; time : midi UTC de ce jour. La liste recommence une fois finie. */
 export const hadithOf = (time) => HADITHS[(((Math.floor(time / 864e5) - FIRST) % HADITHS.length) + HADITHS.length) % HADITHS.length];

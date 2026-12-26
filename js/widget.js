@@ -8,7 +8,7 @@ import { DAILY_PRAYERS, today, timesFor, mainTime } from './schedule.js';
 import { addDays } from './prayer-times.js';
 import { ramadan, hijriText } from './calendar.js';
 
-const DAYS = 12;
+const DAYS = 13;
 const DAY = 864e5;
 const noonOf = ({ y, m, d }) => Date.UTC(y, m - 1, d, 12);
 const keyOf = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -19,7 +19,7 @@ export function widgetData() {
   const { tz, name } = settings.place;
   const first = today();
   const days = Array.from({ length: DAYS }, (_, n) => {
-    const date = addDays(first, n);
+    const date = addDays(first, n - 1); // depuis hier : avant le Fajr, la dernière prière passée est l'Isha de la veille
     const times = timesFor(date);
     const ms = noonOf(date);
     return {
