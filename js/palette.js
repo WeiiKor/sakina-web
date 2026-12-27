@@ -3,8 +3,8 @@
 
 // Mêmes valeurs que :root et [data-theme=dark] dans css/app.css.
 const BASE = {
-  light: { bg: '#f4ecdf', surface: '#fcf8f1', sunken: '#e8dbc7', ink: '#3a2a1f', muted: '#6e5846', line: '#e2d4bf', accent: '#7a4b2a', 'on-accent': '#fdf6ea', 'accent-soft': '#ebdcc5' },
-  dark: { bg: '#1e1712', surface: '#29201a', sunken: '#372b22', ink: '#f1e7d8', muted: '#bca892', line: '#41342a', accent: '#dfb78c', 'on-accent': '#2a1a0f', 'accent-soft': '#453323' },
+  light: { bg: '#f0e4d0', surface: '#fffcf6', sunken: '#e2d0b5', ink: '#24160d', muted: '#573f2c', line: '#cfb995', accent: '#6d3a17', 'on-accent': '#fff9ef', 'accent-soft': '#e6cfab' },
+  dark: { bg: '#17100b', surface: '#281d15', sunken: '#3b2c20', ink: '#fbf4ea', muted: '#d5c2ab', line: '#5a4636', accent: '#efbf88', 'on-accent': '#231406', 'accent-soft': '#573d25' },
 };
 
 /** id, nom, teinte (degrés), force de la couleur : fonds puis accent. */
