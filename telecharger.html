@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakina pour Android</title><meta name="description" content="Horaires de prière, Coran, adhkar et qibla. Gratuit, sans publicité.">
+<link rel="icon" href="icons/icon-192.png"><meta property="og:title" content="Sakina pour Android"><meta property="og:image" content="https://weiikor.github.io/sakina-web/icons/icon-512.png">
+<style>
+@font-face{font-family:'Noto Naskh Arabic';src:url('fonts/noto-naskh-arabic.woff2') format('woff2');font-display:swap}
+body{margin:0;background:#f4ecdf;color:#3a2a1f;font:16px/1.6 system-ui,sans-serif}html[lang=ar] body{font-family:'Noto Naskh Arabic',system-ui,sans-serif;line-height:1.8}
+main{max-width:520px;margin:0 auto;padding:40px 16px 64px}
+header{display:flex;align-items:center;gap:16px}header img{width:72px;height:72px;border-radius:16px}h1{margin:0;font-size:28px;line-height:1.2;font-weight:600}header p{margin:4px 0 0;color:#6e5846;font-size:14px}
+.btn{display:block;margin:32px 0 8px;padding:16px;border-radius:12px;background:#7a4b2a;color:#fdf6ea;font-weight:600;text-align:center;text-decoration:none}.btn:focus-visible{outline:2px solid #7a4b2a;outline-offset:3px}
+.note{margin:0;color:#6e5846;font-size:14px;text-align:center}h2{margin:40px 0 12px;font-size:20px;font-weight:600}
+ol{margin:0;padding:16px 16px 16px 40px;border-radius:16px;background:#fcf8f1}[dir=rtl] ol{padding:16px 40px 16px 16px}li+li{margin-top:12px}main>p{margin:0}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:40px}nav button{min-height:44px;padding:0;border:0;background:none;color:#7a4b2a;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}nav button[aria-current]{color:#6e5846;text-decoration:none}
+</style></head><body><main></main><script>
+const APK = 'https://github.com/WeiiKor/sakina-web/releases/download/android/Sakina.apk';
+const T = {
+  fr: ['Français', 'Sakina pour Android', 'Gratuit, sans publicité et sans compte', 'Télécharger l’application', 'Android 8 ou plus récent', 'Installer', ['Touche le bouton, puis ouvre le fichier téléchargé.', 'Android demande d’autoriser ton navigateur à installer des applications. Accepte, puis reviens en arrière.', 'Touche « Installer ». Android prévient que l’application ne vient pas du Play Store, ce qui est le cas ici.', 'Ouvre Sakina, choisis ta ville et autorise les notifications pour entendre l’adhan.'], 'Mettre à jour', 'Reviens sur cette page et installe le nouveau fichier par-dessus l’ancien, sans désinstaller. Tes réglages et tes suivis restent.', 'Sans rien installer', 'Ouvrir la version web'],
+  tr: ['Türkçe', 'Android için Sakina', 'Ücretsiz, reklamsız, hesapsız', 'Uygulamayı indir', 'Android 8 veya üstü', 'Kurulum', ['Düğmeye dokun, sonra indirilen dosyayı aç.', 'Android, tarayıcının uygulama yüklemesine izin vermeni ister. Kabul et ve geri dön.', '“Yükle”ye dokun. Android, uygulamanın Play Store’dan gelmediğini bildirir; burada durum böyledir.', 'Sakina’yı aç, şehrini seç ve ezanı duymak için bildirimlere izin ver.'], 'Güncelleme', 'Bu sayfaya dön ve yeni dosyayı eskisini kaldırmadan üzerine yükle. Ayarların ve takiplerin kalır.', 'Hiçbir şey yüklemeden', 'Web sürümünü aç'],
+  en: ['English', 'Sakina for Android', 'Free, no ads, no account', 'Download the app', 'Android 8 or later', 'Install', ['Tap the button, then open the downloaded file.', 'Android asks you to let your browser install apps. Allow it, then go back.', 'Tap “Install”. Android warns that the app does not come from the Play Store, which is the case here.', 'Open Sakina, choose your city and allow notifications to hear the adhan.'], 'Update', 'Come back to this page and install the new file over the old one, without uninstalling. Your settings and history stay.', 'Without installing anything', 'Open the web version'],
+  ar: ['العربية', 'سكينة لأندرويد', 'مجاني، بلا إعلانات وبلا حساب', 'تنزيل التطبيق', 'أندرويد 8 أو أحدث', 'التثبيت', ['المس الزر، ثم افتح الملف الذي تم تنزيله.', 'يطلب أندرويد السماح للمتصفح بتثبيت التطبيقات. وافق ثم ارجع.', 'المس «تثبيت». ينبّهك أندرويد إلى أن التطبيق ليس من متجر Play، وهو كذلك هنا.', 'افتح سكينة واختر مدينتك واسمح بالإشعارات لسماع الأذان.'], 'التحديث', 'ارجع إلى هذه الصفحة وثبّت الملف الجديد فوق القديم دون إلغاء التثبيت. تبقى إعداداتك ومتابعاتك.', 'دون تثبيت أي شيء', 'فتح نسخة الويب'],
+};
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+function show(lang) {
+  const [, title, tag, get, need, how, steps, up, upText, web, webLink] = T[lang];
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = title;
+  document.querySelector('main').replaceChildren(
+    el('header', {}, el('img', { src: 'icons/icon-192.png', alt: '' }), el('div', {}, el('h1', {}, title), el('p', {}, tag))),
+    el('a', { className: 'btn', href: APK }, get), el('p', { className: 'note' }, need),
+    el('h2', {}, how), el('ol', {}, ...steps.map((s) => el('li', {}, s))),
+    el('h2', {}, up), el('p', {}, upText),
+    el('h2', {}, web), el('p', {}, el('a', { href: './', style: 'color:#7a4b2a' }, webLink)),
+    el('nav', {}, ...Object.keys(T).map((l) => { const b = el('button', { type: 'button', lang: l, onclick: () => show(l) }, T[l][0]); if (l === lang) b.setAttribute('aria-current', 'true'); return b; })));
+}
+show(Object.keys(T).find((l) => navigator.language?.startsWith(l)) || 'fr');
+</script></body></html>
