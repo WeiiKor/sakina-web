@@ -73,3 +73,11 @@ export function paletteColors(choice, dark) {
     return [name, toHex(L, C * (name === 'accent' ? p.strong : p.soft), p.hue)];
   }));
 }
+
+const WIDGET = ['surface', 'ink', 'muted', 'accent', 'accent-soft', 'on-accent'];
+/** Couleurs des widgets : fond, texte, texte pâle, accent, accent doux, texte sur l'accent. null en beige, qu'ils ont déjà. */
+export function widgetColors(choice) {
+  if (paletteColors(choice, false) === BASE.light) return null;
+  const [light, dark] = [false, true].map((night) => { const colors = paletteColors(choice, night); return WIDGET.map((name) => colors[name]); });
+  return { light, dark };
+}

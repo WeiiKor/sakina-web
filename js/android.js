@@ -2,6 +2,7 @@
 // Android programme lui-même les prières, à partir des réglages reçus : l'app n'a pas besoin d'être rouverte.
 
 import { settings, save, onSave, getItem } from './store.js';
+import { widgetColors } from './palette.js';
 
 export const ANDROID = window.SakinaAndroid || null;
 
@@ -90,7 +91,7 @@ function push(alertFor, reminders) {
   const { lang, theme, place, source, method, custom, asr, highLat, adjust, mosque } = settings;
   const recent = Object.keys(settings.tracker).sort().slice(-20);
   const json = JSON.stringify({
-    lang, theme, place, source, method, custom, asr, highLat, adjust, mosque,
+    lang, theme, colors: widgetColors(settings.palette), place, source, method, custom, asr, highLat, adjust, mosque,
     alerts: Object.fromEntries(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((id) => [id, alertFor(id)])),
     tracker: Object.fromEntries(recent.map((day) => [day, settings.tracker[day]])),
     reminders: reminders(),
