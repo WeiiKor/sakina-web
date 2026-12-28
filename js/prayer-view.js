@@ -1,12 +1,12 @@
 import { h, ar, icon, segmented, openPanel, closePanel, loading, failure, toast, mainHead, part } from './ui.js';
 import { settings, save } from './store.js';
-import { LOCALE, t } from './i18n.js';
+import { LANG, LOCALE, t } from './i18n.js';
 import { isTool, renderTool, prayerTools } from './tools-view.js';
 import { languageList } from './settings-view.js';
 import {
   PRAYERS, METHODS, dateIn, addDays, clock,
 } from './prayer-times.js';
-import { DAILY_PRAYERS, today, timesFor, nextPrayer } from './schedule.js';
+import { DAILY_PRAYERS, today, timesFor, lastThirdOf, nextPrayer } from './schedule.js';
 import { bellButton } from './alerts-view.js';
 import { zakatCard } from './hawl.js';
 import { isTicked, toggleTick } from './progress.js';
@@ -254,6 +254,10 @@ export function renderPrayer(root, [tool] = []) {
         h('td', { class: atMosque && !fromMosque ? 'num fallback' : 'num' }, clock(fromMosque || times.calc[p.id], place.tz)),
         h('td', { class: 'bell-cell' }, !p.info && bellButton(p, () => draw())));
     });
+
+    // Le tiers de la nuit qui suit ce jour : moment du tahajjud.
+    const third = lastThirdOf(date);
+    if (third) rows.push(h('tr', { class: 'info' }, h('th', { scope: 'row', colspan: 2 }, h('span', {}, 'Dernier tiers, tahajjud'), LANG !== 'ar' && ar('الثلث الأخير', 'muted')), h('td', { class: 'num' }, clock(third.from, place.tz)), h('td', { class: 'bell-cell' })));
 
     const missing = atMosque && DAILY_PRAYERS.some((p) => !times.mosque[p.id]);
     const age = mosque ? Math.floor((Date.now() - mosque.updated) / 864e5) : 0;

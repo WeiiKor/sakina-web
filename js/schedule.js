@@ -24,6 +24,13 @@ export function aroundNow() {
   }).sort((a, b) => a.at - b.at);
 }
 
+/** Dernier tiers de la nuit qui suit une date : du Maghrib au Fajr du lendemain, coupé en trois. */
+export function lastThirdOf(date) {
+  const from = mainTime(timesFor(date), 'maghrib');
+  const to = mainTime(timesFor(addDays(date, 1)), 'fajr');
+  return from && to > from ? { from: Math.round((to - (to - from) / 3) / 60e3) * 60e3, to } : null;
+}
+
 export const nextPrayer = () => aroundNow().find((p) => p.at > Date.now()) || null;
 
 /** Les cinq prières des `days` prochains jours : [{ id, fr, day, at }]. */

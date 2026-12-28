@@ -149,6 +149,11 @@ export const TR_EN_AR = [
   // Sources
   ['Note du traducteur', 'Çevirmenin notu', 'Translator’s note', 'ملاحظة المترجم'], ['Sources', 'Kaynaklar', 'Sources', 'المصادر'], ['D’où viennent les textes et les sons', 'Metinlerin ve seslerin kaynağı', 'Where the texts and sounds come from', 'مصادر النصوص والأصوات'], ['À propos', 'Hakkında', 'About', 'حول التطبيق'], ['Application Android', 'Android uygulaması', 'Android app', 'تطبيق أندرويد'], ['Avec l’adhan complet et les widgets', 'Tam ezan ve widget’larla', 'With the full adhan and widgets', 'مع الأذان كاملًا والأدوات'], ['Autres', 'Diğer', 'Other', 'أخرى'], ['Texte arabe du Coran', 'Kur’an’ın Arapça metni', 'Arabic text of the Quran', 'نص القرآن الكريم'], ['Récitations du Coran', 'Kur’an tilavetleri', 'Quran recitations', 'تلاوات القرآن'],
   ['Invocations', 'Dualar', 'Supplications', 'الأذكار'], ['Adhans', 'Ezanlar', 'Adhans', 'الأذان'], ['Mosquées et carte', 'Camiler ve harita', 'Mosques and map', 'المساجد والخريطة'], ['Tafsirs à télécharger', 'İndirilecek tefsirler', 'Tafsirs to download', 'تفاسير للتنزيل'], ['Le Coran est déjà dans l’app', 'Kur’an zaten uygulamanın içinde', 'The Quran is already in the app', 'القرآن موجود في التطبيق'],
+  ['Nouvelle lune', 'Yeni ay', 'New moon', 'محاق'], ['Premier croissant', 'Büyüyen hilal', 'Waxing crescent', 'هلال متزايد'], ['Premier quartier', 'İlk dördün', 'First quarter', 'التربيع الأول'], ['Gibbeuse croissante', 'Büyüyen şişkin ay', 'Waxing gibbous', 'أحدب متزايد'],
+  ['Pleine lune', 'Dolunay', 'Full moon', 'بدر'], ['Gibbeuse décroissante', 'Küçülen şişkin ay', 'Waning gibbous', 'أحدب متناقص'], ['Dernier quartier', 'Son dördün', 'Last quarter', 'التربيع الأخير'], ['Dernier croissant', 'Küçülen hilal', 'Waning crescent', 'هلال متناقص'],
+  ['Nouvelle lune aujourd’hui', 'Bugün yeni ay', 'New moon today', 'المحاق اليوم'], ['Nouvelle lune demain', 'Yarın yeni ay', 'New moon tomorrow', 'المحاق غدًا'],
+  ['Dernier tiers', 'Son üçte bir', 'Last third', 'الثلث الأخير'], ['Dernier tiers en cours', 'Son üçte bir vakti', 'Last third now', 'الثلث الأخير الآن'], ['Dernier tiers, tahajjud', 'Son üçte bir, teheccüd', 'Last third, tahajjud', 'الثلث الأخير، التهجد'],
+  ['Ciel de nuit, avec les phases de la lune', 'Ayın evreleriyle gece göğü', 'Night sky, with the phases of the moon', 'سماء الليل مع أطوار القمر'],
   ['Ciel et prières', 'Gökyüzü ve namazlar', 'Sky and prayers', 'السماء والصلوات'],
   ['Journée de prière', 'Günün namazları', 'Prayer day', 'صلوات اليوم'], ['Journée de prière, mini', 'Günün namazları, mini', 'Prayer day, mini', 'صلوات اليوم، مصغّر'],
   // Écouter hors ligne
@@ -478,5 +483,6 @@ export const PATTERNS = [
   [/^Retirer des favoris : (.+)$/, `Favorilerden çıkar: ${S(1)}`, `Remove from favourites: ${S(1)}`, `إزالة من المفضلة: ${S(1)}`],
   [/^versets (\d+) et (\d+)$/, `${S(1)}. ve ${S(2)}. âyetler`, `verses ${S(1)} and ${S(2)}`, `الآيتان ${S(1)} و${S(2)}`],
   [/^(\d+) invocations$/, `${S(1)} dua`, `${S(1)} supplications`, `${S(1)} ذكرًا`],
+  [/^Nouvelle lune dans (\d+) jours$/, `Yeni aya ${S(1)} gün`, `New moon in ${S(1)} days`, `المحاق بعد ${S(1)} يومًا`],
   [/^J−(\d+)$/, `${S(1)} gün`, `${S(1)} days`, `${S(1)} يومًا`],
 ];
