@@ -17,6 +17,3 @@ export function kaaba(size = 14) {
     svg('path', { d: 'M6 11V3.600', fill: 'none', stroke: '#8f6a1c', 'stroke-width': 0.7 }),
     svg('path', { d: 'M0 14.500L-13.500 9.500V-8.500L0 -13L13.500 -8.500V9.500ZM0 14.500V-4M-13.500 -8.500L0 -4L13.500 -8.500', class: 'kaaba-edge' }));
 }
-
-/** La même, en petite icône pour les menus. */
-export const kaabaIcon = () => svg('svg', { viewBox: '-15 -15 30 31', class: 'icon icon-kaaba', 'aria-hidden': 'true' }, kaaba(14));

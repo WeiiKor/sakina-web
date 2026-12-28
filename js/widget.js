@@ -33,6 +33,7 @@ export function widgetData() {
   const month = ramadan(noonOf(first));
   return {
     v: 1, lang: LANG, rtl: LANG === 'ar', tz, city: name, dark: settings.theme, colors: widgetColors(settings.palette),
+    point: { lat: settings.place.lat, lon: settings.place.lon }, // pour placer le soleil ; reste sur l'appareil
     days,
     ramadan: month.length ? { start: keyOf(month[0].ms), end: keyOf(month.at(-1).ms), days: Math.round((month.at(-1).ms - month[0].ms) / DAY) + 1 } : null,
     text: {

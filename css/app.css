@@ -517,8 +517,9 @@ textarea.field { padding: 12px; resize: vertical; }
 .compass .needle > path { fill: var(--accent); }
 .compass .halo { fill: var(--bg); }
 .kaaba-edge { fill: none; stroke: #c9962f; stroke-width: 0.7; stroke-linejoin: round; }
-.icon-kaaba { fill: initial; stroke: none; width: 30px; height: 30px; }
-.tile .icon-kaaba { margin-inline: -3px; }
+.logo { fill: initial; stroke: none; width: 38px; height: 38px; }
+.tile .logo { margin-inline: -4px; }
+.logo-cut { stroke: var(--surface); stroke-width: 1.4; }
 .compass .top-mark { fill: var(--ink); }
 .compass.aligned .dial { stroke: #c98a2b; stroke-width: 6; }
 .qibla-status { min-height: 1.5em; font-weight: 600; }

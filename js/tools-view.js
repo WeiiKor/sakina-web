@@ -12,7 +12,8 @@ import { CURRENCIES, KARATS, metalPrices } from './metals.js';
 import { hijriText, eventsOn, hijriMonth, upcoming, ramadan, qibla, KAABA, zakat } from './calendar.js';
 import { KINDS, EVENTS } from './events.js';
 import { L, proofList } from './salat-view.js';
-import { kaaba, kaabaIcon } from './kaaba.js';
+import { kaaba } from './kaaba.js';
+import { logo } from './logos.js';
 import { hadithPage } from './hadith-view.js';
 import { isHadithRead } from './hadith-day.js';
 import { startCompass, openCalibration } from './compass.js';
@@ -448,10 +449,10 @@ export function renderTasbih(root) {
 /* ---------- Accès depuis Prières ---------- */
 
 const TOOLS = {
-  qibla: ['Qibla', kaabaIcon, qiblaPage],
+  qibla: ['Qibla', 'kaaba', qiblaPage],
   calendrier: ['Calendrier hégirien', 'calendar', calendarPage],
-  ramadan: ['Ramadan', 'moon', ramadanPage],
-  suivi: ['Suivi des prières', 'check', trackerPage],
+  ramadan: ['Ramadan', 'lantern', ramadanPage],
+  suivi: ['Suivi des prières', 'rug', trackerPage],
   zakat: ['Zakat', 'coins', zakatPage],
   rattraper: ['Jours à rattraper', 'check', makeupPage],
   hadith: ['Hadith du jour', 'book', hadithPage],
@@ -460,5 +461,5 @@ const HIDDEN = ['rattraper']; // ouverte depuis Ramadan
 export const isTool = (id) => id in TOOLS;
 export const renderTool = (root, id) => TOOLS[id][2](root);
 export const prayerTools = () => h('div', { class: 'tiles' }, Object.entries(TOOLS).filter(([id]) => !HIDDEN.includes(id)).map(([id, [name, symbol]]) =>
-  h('a', id === 'hadith' && !isHadithRead() ? { class: 'tile unread', href: `#/prieres/${id}`, 'aria-label': 'Hadith du jour, pas encore lu' } : { class: 'tile', href: `#/prieres/${id}` }, typeof symbol === 'string' ? icon(symbol) : symbol(), h('span', {}, h('strong', {}, name)))));
+  h('a', id === 'hadith' && !isHadithRead() ? { class: 'tile unread', href: `#/prieres/${id}`, 'aria-label': 'Hadith du jour, pas encore lu' } : { class: 'tile', href: `#/prieres/${id}` }, logo(symbol), h('span', {}, h('strong', {}, name)))));
 
