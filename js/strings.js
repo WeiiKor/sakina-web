@@ -154,6 +154,7 @@ export const TR_EN_AR = [
   ['Nouvelle lune aujourd’hui', 'Bugün yeni ay', 'New moon today', 'المحاق اليوم'], ['Nouvelle lune demain', 'Yarın yeni ay', 'New moon tomorrow', 'المحاق غدًا'],
   ['Dernier tiers', 'Son üçte bir', 'Last third', 'الثلث الأخير'], ['Dernier tiers en cours', 'Son üçte bir vakti', 'Last third now', 'الثلث الأخير الآن'], ['Dernier tiers, tahajjud', 'Son üçte bir, teheccüd', 'Last third, tahajjud', 'الثلث الأخير، التهجد'],
   ['Ciel de nuit, avec les phases de la lune', 'Ayın evreleriyle gece göğü', 'Night sky, with the phases of the moon', 'سماء الليل مع أطوار القمر'],
+  ['Confidentialité et contact', 'Gizlilik ve iletişim', 'Privacy and contact', 'الخصوصية والتواصل'], ['Tes données restent sur ton appareil', 'Verilerin cihazında kalır', 'Your data stays on your device', 'بياناتك تبقى على جهازك'],
   ['Ciel et prières', 'Gökyüzü ve namazlar', 'Sky and prayers', 'السماء والصلوات'],
   ['Journée de prière', 'Günün namazları', 'Prayer day', 'صلوات اليوم'], ['Journée de prière, mini', 'Günün namazları, mini', 'Prayer day, mini', 'صلوات اليوم، مصغّر'],
   // Écouter hors ligne

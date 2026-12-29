@@ -193,6 +193,6 @@ export function renderSettings(root, [page] = []) {
         : 'Si un widget reste vide, ou si ses heures diffèrent de l’app : appuie longtemps dessus, touche « Modifier le widget », puis choisis ta ville et ta méthode de calcul.'))),
     part('Hors connexion', null, menu([{ href: '#/coran/hors-ligne', icon: 'play', title: 'Récitations à télécharger', detail: 'Pour écouter sans internet' }, { href: '#/tafsir', icon: 'tafsir', title: 'Tafsirs à télécharger', detail: 'Le Coran est déjà dans l’app' }])),
     dataSection(),
-    part('À propos', null, menu([...(!NATIVE && /Android/.test(navigator.userAgent) ? [{ href: 'telecharger.html', icon: 'tafsir', title: 'Application Android', detail: 'Avec l’adhan complet et les widgets' }] : []), { href: '#/reglages/sources', icon: 'book', title: 'Sources', detail: 'D’où viennent les textes et les sons' }]))));
+    part('À propos', null, menu([...(!NATIVE && /Android/.test(navigator.userAgent) ? [{ href: 'telecharger.html', icon: 'tafsir', title: 'Application Android', detail: 'Avec l’adhan complet et les widgets' }] : []), { href: '#/reglages/sources', icon: 'book', title: 'Sources', detail: 'D’où viennent les textes et les sons' }, { href: `https://weiikor.github.io/sakina-web/confidentialite.html#${LANG}`, icon: 'lock', title: 'Confidentialité et contact', detail: 'Tes données restent sur ton appareil' }]))));
   return null;
 }

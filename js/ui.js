@@ -48,6 +48,7 @@ const ICONS = {
   close: 'M6 6l12 12M18 6L6 18',
   gear: 'M4 7h9M17 7h3M15 4.500v5M4 17h3M11 17h9M9 14.500v5',
   expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
+  lock: 'M6 11h12v9.500H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2.500',
   bookmark: 'M7 4h10v16.500l-5-4-5 4z',
   bookmarkOn: 'M7 4h10v16.500l-5-4-5 4z',
   flag: 'M6 21V4M6 5h11l-2.500 4L17 13H6',
@@ -96,7 +97,7 @@ export const part = (title, hint, ...content) => h('section', { class: 'part' },
   h('header', { class: 'part-head' }, h('h2', {}, title), hint && h('p', { class: 'muted' }, hint)), ...content);
 
 /** Sommaire : une ligne par page. rows = [{ href, icon, title, detail, count }] */
-export const menu = (rows) => h('ul', { class: 'menu' }, rows.map((r) => h('li', {}, h('a', { href: r.href },
+export const menu = (rows) => h('ul', { class: 'menu' }, rows.map((r) => h('li', {}, h('a', { href: r.href, ...(r.href.startsWith('https:') && { target: '_blank', rel: 'noopener noreferrer' }) },
   r.icon && h('span', { class: 'menu-icon' }, icon(r.icon)),
   h('span', { class: 'menu-text' }, h('strong', {}, r.title), r.detail && h('span', { class: 'muted' }, r.detail)),
   r.count != null && h('span', { class: 'muted num' }, String(r.count)), icon('next')))));
