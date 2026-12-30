@@ -1,5 +1,5 @@
 import { h, icon, closePanel, applyTheme, onSystemTheme } from './ui.js';
-import { settings } from './store.js';
+import { settings, save } from './store.js';
 import { LANG, RTL, t, localizeContent } from './i18n.js';
 import { PRAYERS, METHODS } from './prayer-times.js';
 import { installColors, RULES, CATEGORIES } from './tajwid-rules.js';
@@ -38,9 +38,16 @@ localizeContent({ prayers: PRAYERS, methods: METHODS, rules: RULES, categories: 
 applyTheme();
 onSystemTheme(() => applyTheme());
 installColors();
+/** iPad : réduit le menu de gauche aux icônes, pour laisser la place au contenu. */
+function sideButton() {
+  const draw = () => { document.documentElement.classList.toggle('rail', settings.rail); button.setAttribute('aria-expanded', String(!settings.rail)); button.setAttribute('aria-label', t(settings.rail ? 'Ouvrir le menu' : 'Réduire le menu')); };
+  const button = h('button', { type: 'button', class: 'icon-btn', onclick: () => { save({ rail: !settings.rail }); draw(); movePill(false); } }, icon('side'));
+  draw();
+  return button;
+}
 const pill = h('span', { class: 'nav-pill', 'aria-hidden': 'true' });
 nav.append(pill,
-  h('p', { class: 'brand' }, 'Sakina'),
+  h('div', { class: 'brand' }, h('span', {}, 'Sakina'), sideButton()),
   ...TABS.map((x) => h('a', { href: `#/${x.id}`, 'data-tab': x.id }, icon(x.icon), h('span', {}, x.label))));
 
 const wide = matchMedia('(min-width: 700px)');

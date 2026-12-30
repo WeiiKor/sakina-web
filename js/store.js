@@ -46,6 +46,8 @@ const DEFAULTS = {
   installed: {},          // { [slug]: { bytes, date } }
   recited: {},            // récitations gardées : { 'récitateur/sourate': octets }
   lastRead: null,         // { surah, ayah } : suit la lecture toute seule
+  rail: false,            // iPad : menu de gauche réduit aux icônes
+  listOff: false,         // iPad : liste des sourates repliée pendant la lecture
   bookmarks: [],          // signets posés à la main, du plus récent au plus ancien : { surah, ayah }
 };
 

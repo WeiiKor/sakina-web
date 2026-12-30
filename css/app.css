@@ -743,10 +743,6 @@ html[lang=ar] .part-head h2 { letter-spacing: 0; }
   .verse.playing { margin-inline: -16px; padding-inline: 16px; border-radius: 12px; }
 }
 @media (min-width: 1000px) {
-  .two-cols { grid-template-columns: 1fr 1fr; gap: 28px; }
-  .prayer-grid { grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
-  .sky { min-height: 420px; }
-  .rules { grid-template-columns: 1fr 1fr; }
   #view > div > .menu, .parts > .part > .menu { align-self: start; }
   .mosque-controls { grid-template-columns: 1fr 1fr; gap: 28px; }
   .mosque-results { grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: start; }
@@ -760,6 +756,91 @@ html[lang=ar] .part-head h2 { letter-spacing: 0; }
   .panel-open #view.quran-layout.reading { grid-template-columns: minmax(0, 1fr); padding-inline-end: 448px; }
   .panel-open .quran-layout.reading .surah-list { display: none; }
 }
+/* ---------- iPad : toute la largeur, en portrait comme en paysage ---------- */
+.list-toggle { display: none; }
+@media (min-width: 700px) {
+  :root.rail { --side: calc(72px + env(safe-area-inset-left, 0px)); }
+  #view { max-width: none; padding-inline: 32px; }
+  .reader-bar { margin-inline: -32px; }
+  .chips { margin-inline: -32px; padding-inline: 32px; }
+  #nav .brand { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 12px 12px; }
+  [dir=rtl] #nav .brand { padding: 0 12px 12px 4px; }
+  .rail #nav .brand { justify-content: center; padding: 0 0 12px; }
+  .rail #nav .brand span { display: none; }
+  .rail #nav a { justify-content: center; gap: 0; padding: 0; }
+  .rail #nav a > span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rail .badge { position: absolute; inset-inline-start: calc(50% + 4px); margin: 0; }
+
+  /* Les listes se mettent sur deux ou trois colonnes dès qu'il y a la place. */
+  #view :is(.menu:not(.flat), .chapters, .modules), .quran-layout:not(.reading) .surahs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+  #view :is(.menu:not(.flat), .chapters, .modules) > li, .quran-layout:not(.reading) .surahs > li { border: 0; box-shadow: 0 0 0 0.5px var(--line); }
+  #view .chapters a, .quran-layout:not(.reading) .surahs a { height: 100%; border: 0; }
+  .menu :is(a, button:not(.icon-btn), label) { min-height: 72px; }
+
+  /* Horaires, en portrait : le ciel en grand, puis tout sur la largeur. */
+  .prayer-grid > .stack { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+  .prayer-grid > .stack > :not(.segmented, .day-nav) { grid-column: 1 / -1; }
+  .sky { min-height: 0; padding: 28px 28px 0; }
+  .sky-label, .sky-edge { font-size: 9.5px; }
+  .sky-label.strong { font-size: 10.5px; }
+  .sky-name { font-size: 1.75rem; }
+  .sky .countdown { font-size: 1.25rem; }
+  .sky-time { font-size: 4rem; }
+  .scene { width: calc(100% + 56px); margin: -72px -28px 0; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+  .narrow { max-width: 880px; }
+  .compass { width: min(560px, 62vw, 56vh); }
+  .tasbih { width: min(460px, 52vw, 50vh); }
+  .tasbih .ar { font-size: 2rem; }
+  .tasbih .num { font-size: 4rem; }
+  .cell { min-height: 64px; }
+
+  /* Textes longs : plus grands, sur toute la largeur. */
+  :is(.translation, .phonetic, .dhikr .meaning, .rule > p, .lead, .note, .salat-section > .muted, .foot-note p) { max-width: none; }
+  :is(.translation, .phonetic, .dhikr .meaning, .dhikr .phonetic) { font-size: 1.125rem; line-height: 1.7; }
+  .hadith-full .proof .dhikr-ar { font-size: 2rem; }
+  .hadith-full .proof p:nth-child(2):not(.proof-ref) { font-size: 1.25rem; }
+  .reader { width: 100%; max-width: none; }
+}
+@media (min-width: 900px) {
+  .two-cols, .rules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
+  .two-cols > .card:first-child { position: sticky; top: calc(var(--safe-t) + 24px); }
+  /* Réglages et sources : deux colonnes qui se remplissent l'une après l'autre. */
+  .narrow.parts:has(> .part:nth-child(4)) { display: block; max-width: none; columns: 2; column-gap: 28px; }
+  .narrow.parts:has(> .part:nth-child(4)) > .part { break-inside: avoid; margin-bottom: 32px; }
+}
+@media (min-width: 1000px) {
+  .list-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .list-toggle[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+  .quran-layout.reading.list-off { grid-template-columns: minmax(0, 1fr); }
+  .quran-layout.reading.list-off .surah-list { display: none; }
+}
+/* Horaires, en paysage : le ciel et les outils à gauche, les heures à droite. */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  #view:has(> .prayer-grid) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 28px; align-items: start; }
+  #view:has(> .prayer-grid) > * { grid-column: 1 / -1; }
+  #view > .prayer-grid { display: contents; }
+  .prayer-grid > .sky { grid-column: 1; grid-row: 3; min-height: calc(100dvh - var(--safe-t) - 420px); }
+  .prayer-grid > .stack { grid-column: 2; grid-row: 3 / span 2; grid-template-columns: 1fr; }
+  #view:has(> .prayer-grid) > .part { grid-column: 1; grid-row: 4; margin-top: 28px; }
+  .prayer-grid .times tbody th { height: clamp(52px, calc((100dvh - var(--safe-t) - 372px) / 7), 84px); }
+}
+@media (min-width: 1200px), (min-width: 900px) and (orientation: portrait) {
+  .sky-label, .sky-edge { font-size: 8px; }
+  .sky-label.strong { font-size: 9px; }
+  .tiles { gap: 16px; }
+  .tiles:not(.three) .tile { min-height: 92px; padding: 16px 20px; gap: 16px; }
+  .tiles:not(.three) .tile strong { font-size: 1.0625rem; }
+  .tile .logo { width: 56px; height: 56px; }
+}
+@media (min-width: 700px) and (max-height: 500px) {
+  .sky-time { font-size: 2.75rem; }
+}
+@media (min-width: 700px) and (orientation: portrait) {
+  .prayer-grid .times tbody th { height: 56px; }
+}
+
 @media (hover: hover) {
   .btn:hover:not(:disabled) { filter: brightness(0.96); }
   .surahs a:hover, .link-row:hover, .pick-list button:hover { background: var(--accent-soft); }

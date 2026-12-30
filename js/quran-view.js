@@ -184,6 +184,14 @@ function colorKey(verseList) {
     h('button', { type: 'button', onclick: () => openRule(r) }, swatch(r, 'dot'), r.fr)))));
 }
 
+/** iPad : la liste des sourates à côté du texte, ou le texte sur toute la largeur. */
+function showList() {
+  const view = document.getElementById('view');
+  view.classList.toggle('list-off', settings.listOff);
+  const button = view.querySelector('.list-toggle');
+  button?.setAttribute('aria-pressed', String(!settings.listOff));
+}
+
 function reader(surah, verses, all) {
   const root = h('article', { class: 'reader', 'data-surah': surah.id });
   const apply = () => {
@@ -233,6 +241,7 @@ function reader(surah, verses, all) {
   root.append(
     h('div', { class: 'reader-bar' },
       backLink('#/coran', 'Toutes les sourates'),
+      h('button', { type: 'button', class: 'chip list-toggle', onclick: () => { save({ listOff: !settings.listOff }); showList(); } }, 'Sourates'),
       h('button', { type: 'button', class: 'chip', onclick: openDisplay }, 'Affichage'),
       h('button', { type: 'button', class: 'chip', onclick: openMeanings }, 'Couleurs'),
       h('span', { class: 'spacer' }),
@@ -269,6 +278,7 @@ export function renderQuran(root, [surahId, ayah]) {
   const left = new AbortController();
   root.classList.add('quran-layout');
   root.classList.toggle('reading', Boolean(id));
+  root.classList.toggle('list-off', Boolean(id) && settings.listOff);
 
   const start = async () => {
     root.replaceChildren(loading());
@@ -286,6 +296,7 @@ export function renderQuran(root, [surahId, ayah]) {
       const article = reader(surah, verses, all);
       warm(id);
       slot.replaceChildren(article);
+      showList();
 
       // La police change la hauteur des versets : on l'attend avant de se placer, sans bloquer hors ligne.
       await Promise.race([Promise.allSettled([document.fonts?.load('28px "Amiri Quran"', BASMALA), document.fonts?.ready]), new Promise((done) => { setTimeout(done, 1200); })]);
@@ -310,5 +321,5 @@ export function renderQuran(root, [surahId, ayah]) {
   };
   start();
 
-  return () => { alive = false; left.abort(); release?.(); observer?.disconnect(); root.classList.remove('quran-layout', 'reading'); };
+  return () => { alive = false; left.abort(); release?.(); observer?.disconnect(); root.classList.remove('quran-layout', 'reading', 'list-off'); };
 }
