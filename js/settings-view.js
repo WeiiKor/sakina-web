@@ -57,6 +57,7 @@ function dataSection() {
       e.target.value = '';
       if (!picked) return;
       try {
+        if (picked.size > 2e7) throw new Error('Ce fichier n’est pas une copie de Sakina.');
         const copy = readCopy(await picked.text());
         const when = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(copy.date));
         openPanel('Reprendre cette copie ?',

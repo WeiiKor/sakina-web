@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- L'app ne peut charger du code que d'elle-même et de la carte, et ne parler qu'aux services cités dans confidentialite.html. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' capacitor: https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/; style-src 'self' capacitor: 'unsafe-inline' https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/; img-src 'self' capacitor: data: blob: https://tiles.openfreemap.org; media-src 'self' capacitor: data: blob: https://everyayah.com https://verses.quran.com https://www.hisnmuslim.com https://cdn.aladhan.com; connect-src 'self' capacitor: data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com https://latest.currency-api.pages.dev https://nominatim.openstreetmap.org https://overpass-api.de https://geocoding-api.open-meteo.com https://tiles.openfreemap.org https://everyayah.com https://verses.quran.com https://www.hisnmuslim.com https://cdn.aladhan.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Sakina</title>
   <meta name="description" content="Horaires de prière, Coran, tajwid en couleurs, tafsir et invocations.">
   <meta name="theme-color" content="#f0e4d0">

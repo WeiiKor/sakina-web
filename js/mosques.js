@@ -38,11 +38,11 @@ export function locate(maximumAge = 600000) {
   });
 }
 
-/** Remplace « Ma position » par le nom de la ville. Sans réseau, le lieu est rendu tel quel. */
+/** Remplace « Ma position » par le nom de la ville. Une position à 1 km près suffit, on n'envoie pas mieux. Sans réseau, le lieu est rendu tel quel. */
 export async function withCity(place) {
   if (place.name !== UNNAMED) return place;
   try {
-    const { address: a = {} } = await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&accept-language=${LANG}&lat=${place.lat}&lon=${place.lon}`, { timeout: 6000 });
+    const { address: a = {} } = await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&accept-language=${LANG}&lat=${place.lat.toFixed(2)}&lon=${place.lon.toFixed(2)}`, { timeout: 6000 });
     return { ...place, name: a.city || a.town || a.village || a.municipality || a.hamlet || a.county || UNNAMED };
   } catch { return place; }
 }

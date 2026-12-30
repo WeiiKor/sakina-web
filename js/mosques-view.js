@@ -2,7 +2,7 @@
 
 import { h, icon, segmented, loading, failure, mainHead } from './ui.js';
 import { settings, save } from './store.js';
-import { LOCALE, t } from './i18n.js';
+import { LANG, LOCALE, t } from './i18n.js';
 import { locate, nearbyMosques, withCity, distanceKm, UNNAMED } from './mosques.js';
 import { createMap } from './map.js';
 import { ANDROID } from './android.js';
@@ -23,8 +23,8 @@ if (ANDROID) {
 }
 
 const formatKm = (km) => km < 1
-  ? `${Math.max(10, Math.round(km * 100) * 10)} m`
-  : `${km.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} km`;
+  ? `${Math.max(10, Math.round(km * 100) * 10)} ${LANG === 'ar' ? 'م' : 'm'}`
+  : `${km.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ${LANG === 'ar' ? 'كم' : 'km'}`;
 
 const isMine = (m) => settings.mosque && settings.mosque.lat === m.lat && settings.mosque.lon === m.lon;
 
@@ -45,8 +45,8 @@ export function renderMosques(root) {
   }, icon('route'), 'Y aller');
 
   const describe = (m) => h('div', { class: 'map-card' },
-    h('h3', {}, m.name),
-    m.address && h('p', { class: 'muted' }, m.address),
+    h('h3', {}, h('bdi', {}, m.name)),
+    m.address && h('p', { class: 'muted' }, h('bdi', {}, m.address)),
     h('p', { class: 'muted num' }, formatKm(m.km), isMine(m) && h('strong', {}, ' · Ma mosquée')),
     goButton(m));
 
@@ -58,8 +58,8 @@ export function renderMosques(root) {
 
   const card = (m) => h('li', { class: 'mosque' },
     h('button', { type: 'button', class: 'mosque-info', 'aria-label': `Voir ${m.name} sur la carte`, onclick: () => showOnMap(m) },
-      h('strong', {}, m.name),
-      m.address && h('span', { class: 'muted' }, m.address),
+      h('strong', {}, h('bdi', {}, m.name)),
+      m.address && h('span', { class: 'muted' }, h('bdi', {}, m.address)),
       h('span', { class: 'muted num' }, formatKm(m.km), isMine(m) && h('strong', {}, ' · Ma mosquée'))),
     h('div', { class: 'mosque-actions' },
       h('button', {
@@ -79,7 +79,7 @@ export function renderMosques(root) {
       h('p', { class: 'muted', role: 'status' }, `${list.length} mosquée${list.length > 1 ? 's' : ''} à moins de ${km} km de ${origin.name === UNNAMED ? 'ta position actuelle' : origin.name}`),
       partial ? h('p', { class: 'warning' }, 'Le service principal est saturé : cette liste peut être incomplète. Réessaie plus tard.') : '',
       h('ul', { class: 'mosques' }, list.map(card)),
-      h('p', { class: 'muted note' }, 'Ligne dorée sur la carte : direction de la qibla.'),
+      h('p', { class: 'muted note' }, 'Ligne dorée sur la carte : direction de la qibla'),
       h('p', { class: 'muted note' }, 'Les horaires ne se chargent pas automatiquement : saisis ceux de ta mosquée, ils s’afficheront dans Horaires. Distances à vol d’oiseau. Données © contributeurs OpenStreetMap : une mosquée peut manquer ou avoir changé.'));
   };
 

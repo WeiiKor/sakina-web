@@ -172,7 +172,7 @@ function calendarPage(root) {
   const weekly = EVENTS.find((e) => e.id === 'weekly');
 
   root.replaceChildren(head('Calendrier hégirien'), h('div', { class: 'two-cols' }, month, h('div', { class: 'parts' },
-    family('fast', 'Touche une ligne pour savoir pourquoi et comment.', h('li', {}, h('button', { type: 'button', onclick: () => openEvent(weekly) },
+    family('fast', 'Touche une ligne pour savoir pourquoi et comment', h('li', {}, h('button', { type: 'button', onclick: () => openEvent(weekly) },
       h('span', { class: 'menu-text' }, h('strong', {}, L(weekly.name)), h('span', { class: 'muted' }, 'Chaque semaine')), icon('next')))),
     family('feast', 'On ne jeûne pas ces jours-là.'),
     family('date', 'Dates connues, parfois discutées.'),
@@ -331,7 +331,7 @@ function trackerPage(root, shown = 14) {
       shown < 365 && h('button', { type: 'button', class: 'btn quiet', onclick: () => { const y = scrollY; trackerPage(root, shown + 28); scrollTo(0, y); } }, 'Voir les jours précédents'))),
     part('Prières à rattraper', null, h('div', { class: 'card stack' },
       DAILY_PRAYERS.map((p) => counterRow(p.fr, settings.qada[p.id] || 0, (v) => save({ qada: { ...settings.qada, [p.id]: v } }))),
-      h('p', { class: 'muted note' }, 'Ces informations restent sur ton appareil.')))));
+      h('p', { class: 'muted note' }, 'Ces informations restent sur ton appareil')))));
   return () => window.removeEventListener('tracker-changed', refresh);
 }
 
@@ -349,7 +349,7 @@ function zakatPage(root) {
     const { net, nisab, due } = zakat(settings.zakat);
     result.replaceChildren(
       h('p', { class: 'muted' }, 'Zakat à verser'), h('p', { class: 'big num' }, money(due)),
-      h('p', {}, !nisab ? 'Indique le prix du gramme pour calculer le nisab.' : due ? 'Ton épargne nette atteint le nisab.' : 'Ton épargne nette est sous le nisab : pas de zakat due.'),
+      h('p', {}, !nisab ? 'Indique le prix du gramme pour calculer le nisab.' : due ? 'Ton épargne nette atteint le nisab' : 'Ton épargne nette est sous le nisab : pas de zakat due'),
       h('p', { class: 'muted num' }, `Épargne nette : ${money(net)}`), nisab > 0 ? h('p', { class: 'muted num' }, `Nisab : ${money(nisab)}`) : '');
   };
   const set = (patch) => { save({ zakat: { ...settings.zakat, ...patch } }); draw(); };

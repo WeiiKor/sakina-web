@@ -102,7 +102,7 @@ export async function offlinePage(root, alive) {
       h('ul', { class: 'plain-list' }, rows.map(([id, x]) => { const name = RECITERS.find((r) => r[0] === id)?.[1] || id; return h('li', {},
         h('span', {}, h('strong', {}, name), h('small', { class: 'muted' }, x.count > 1 ? `${x.count} sourates, ${size(x.bytes)}` : `1 sourate, ${size(x.bytes)}`)),
         h('button', { type: 'button', class: 'btn quiet danger', onclick: () => confirmRemove(name, x.bytes, () => removeSaved(id)) }, 'Effacer')); }))]
-      : [h('p', { class: 'muted' }, 'Aucune récitation sur l’appareil pour l’instant.')]));
+      : [h('p', { class: 'muted' }, 'Aucune récitation sur l’appareil pour l’instant')]));
     const n = pending();
     running.hidden = !n;
     running.replaceChildren(h('span', {}, n > 1 ? `${n} sourates en cours` : '1 sourate en cours'), h('button', { type: 'button', class: 'btn quiet', onclick: cancelAll }, 'Tout interrompre'));
@@ -123,7 +123,7 @@ export async function offlinePage(root, alive) {
 
   root.replaceChildren(subHead('Écouter hors ligne', '#/coran'), h('div', { class: 'narrow parts' },
     h('div', { class: 'stack' }, h('p', {}, 'Garde les sourates que tu écoutes souvent : elles se lancent ensuite sans internet.'),
-      h('div', { class: 'card stack' }, h('h2', {}, 'Récitateur'), reciter, h('p', { class: 'muted' }, 'Chaque voix se télécharge à part.')), running),
+      h('div', { class: 'card stack' }, h('h2', {}, 'Récitateur'), reciter, h('p', { class: 'muted' }, 'Chaque voix se télécharge à part')), running),
     part('Place utilisée', null, used),
     part('Les sourates', null,
       h('div', { class: 'row wrap offline-many' },

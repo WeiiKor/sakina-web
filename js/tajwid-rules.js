@@ -274,7 +274,7 @@ export const RULES = [
     id: 'sakt', cat: 'waqf', sign: 'س',
     fr: 'Sakta', sub: 'Pause sans respirer', ar: 'السكت', beats: '2 temps',
     dfr: 'On coupe la voix un court instant sans reprendre son souffle, puis on continue. Hafs en compte quatre par la Chatibiyya : 18:1, 36:52, 75:27 et 83:14.',
-    dar: 'قطع الصوت زمنًا يسيرًا من غير تنفس ثم المتابعة، ولحفص أربع سكتات: الكهف ١، يس ٥٢، القيامة ٢٧، المطففين ١٤.',
+    dar: 'قطع الصوت زمنًا يسيرًا من غير تنفس ثم المتابعة، ولحفص أربع سكتات: الكهف 1، يس 52، القيامة 27، المطففين 14.',
     ex: [['مَنْ[ۜ] رَاقٍ', '75:27', [860, 0]]],
   },
 

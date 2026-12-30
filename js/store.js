@@ -104,9 +104,25 @@ export function readCopy(text) {
   return copy;
 }
 
+/** Une copie abîmée ou trafiquée ne doit pas empêcher l'app de s'ouvrir. */
+const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+function zoneExists(tz) { try { return Boolean(new Intl.DateTimeFormat('fr', { timeZone: tz })) && typeof tz === 'string'; } catch { return false; } }
+const isSpot = (x) => isObject(x) && typeof x.name === 'string' && Math.abs(x.lat) <= 90 && Math.abs(x.lon) <= 180 && typeof x.lat === 'number' && typeof x.lon === 'number';
+function fits(key, value) {
+  const model = DEFAULTS[key];
+  if (key === 'place') return value === null || (isSpot(value) && zoneExists(value.tz));
+  if (key === 'mosque') return value === null || (isObject(value) && typeof value.name === 'string'); // saisie à la main, elle n'a pas de position
+  if (key === 'lang') return ['fr', 'tr', 'en', 'ar'].includes(value);
+  if (key === 'tracker') return isObject(value) && Object.values(value).every(Array.isArray);
+  if (key === 'fasted') return isObject(value) && Object.values(value).every(Array.isArray);
+  if (model === null) return value === null || isObject(value);
+  if (Array.isArray(model)) return Array.isArray(value) && value.every(isObject);
+  return isObject(model) ? isObject(value) : typeof value === typeof model;
+}
+
 /** Remplace tout par la copie. Seules les données connues sont reprises ; les téléchargements restent ceux de cet appareil. */
 export function restoreCopy({ settings: from }) {
-  const kept = Object.fromEntries(Object.keys(DEFAULTS).filter((k) => k in from && !['installed', 'mySounds', 'recited'].includes(k) && (DEFAULTS[k] === null || typeof from[k] === typeof DEFAULTS[k])).map((k) => [k, from[k]]));
+  const kept = Object.fromEntries(Object.keys(DEFAULTS).filter((k) => k in from && !['installed', 'mySounds', 'recited'].includes(k) && fits(k, from[k])).map((k) => [k, from[k]]));
   save(kept);
 }
 
