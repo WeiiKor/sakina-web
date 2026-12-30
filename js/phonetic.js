@@ -189,7 +189,8 @@ const NOTE = /(^|\s)(مرات|مرة|ثلاثا|يقول|ويقول|قال|وق�
 const vocalised = (s) => (s.match(/[\u064b-\u0650\u0652]/g) || []).length > bare(s).replace(/\s/g, '').length * 0.3;
 
 /** Texte arabe vocalisé → phonétique. Les ponctuations (et ۝) marquent les pauses. */
-export function phonetic(arabic, lang, { quran = false } = {}) {
+export function phonetic(arabic, wanted, { quran = false } = {}) {
+  const lang = STYLES[wanted] ? wanted : 'en';
   let text = arabic;
   text = text.replace(/ص\p{M}*ل\p{M}*ى\p{M}* ا\p{M}*ل\p{M}*ل\p{M}*ه\p{M}* ع\p{M}*ل\p{M}*ي\p{M}*ه\p{M}* و\p{M}*س\p{M}*ل\p{M}*م\p{M}*/gu, '');
   // Consignes (« trois fois », « le soir, on dit… ») : à lire, pas à réciter.

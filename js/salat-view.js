@@ -1,13 +1,10 @@
 // Rubrique Prière : toutes les prières, leur statut et leurs preuves.
 
 import { h, icon, fold, mainHead, subHead, menu } from './ui.js';
-import { LANG } from './i18n.js';
+import { LANG, L } from './i18n.js';
 import { getSurah, surahs } from './quran.js';
 import { plain } from './quiz.js';
 import { SECTIONS, STATUS, COLLECTIONS, GRADES } from './salat.js';
-
-const COLUMN = { fr: 0, tr: 1, en: 2, ar: 3 }[LANG];
-export const L = (texts) => texts?.[COLUMN];
 
 /** Verset : texte arabe et sens, lus dans le Coran de l'app. */
 async function verseProof(box, ref) {

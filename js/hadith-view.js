@@ -1,11 +1,11 @@
 // Page « Hadith du jour ». Sa case, dans les outils des Horaires, scintille tant qu'il n'est pas lu (tools-view.js).
 
 import { h, icon, part, subHead, openPanel, closePanel, toast, undoable } from './ui.js';
-import { LANG, LOCALE, t } from './i18n.js';
+import { LANG, LOCALE, t, L } from './i18n.js';
 import { settings } from './store.js';
 import { HADITHS, hadithOf } from './hadiths.js';
 import { HADITH_LINK, hadithDay, markHadithRead, setHadith, hadithId } from './hadith-day.js';
-import { hadithProof, L } from './salat-view.js';
+import { hadithProof, } from './salat-view.js';
 import { COLLECTIONS } from './salat.js';
 import { hijriText } from './calendar.js';
 import { favorite, setFavorite } from './progress.js';

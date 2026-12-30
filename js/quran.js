@@ -4,7 +4,7 @@ import { fetchJSON } from './ui.js';
 import { removeItems } from './store.js';
 import { RULE_BY_ID } from './tajwid-rules.js';
 import { phonetic } from './phonetic.js';
-import { LANG } from './i18n.js';
+import { LANG, own } from './i18n.js';
 
 let surahsPromise;
 /** Liste des sourates ; `name` et `meaning` sont dans la langue de l'app. */
@@ -12,7 +12,7 @@ export const surahs = () => (surahsPromise ??= fetchJSON('data/surahs.json')
   .then((list) => list.map((s) => ({
     ...s, latin: s.name, ...{
       fr: { meaning: s.fr }, en: { meaning: s.en }, tr: { name: s.tr, meaning: s.name }, ar: { name: s.ar, meaning: s.name },
-    }[LANG],
+    }[LANG] || { meaning: own(s) },
   })))
   .catch((e) => { surahsPromise = null; throw e; }));
 

@@ -1,6 +1,6 @@
 // Coquille de l'app : réseau d'abord (mises à jour immédiates), cache en secours hors ligne.
 // Les tafsirs ne passent pas ici : ils sont rangés dans IndexedDB (js/store.js).
-const CACHE = 'sakina-v60';
+const CACHE = 'sakina-v61';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'data/surahs.json', 'data/adhkar.json', 'data/pages.json', 'data/coran-ar.json', 'data/coran-fr.json', 'data/coran-tr.json', 'data/coran-en.json',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/prayer-times.js', 'js/prayer-view.js',
@@ -15,6 +15,11 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(SHELL);
+    // Langue ajoutée (data/lang, son Coran) : reprise dans la nouvelle version si l'ancienne l'avait.
+    for (const old of await caches.keys()) {
+      if (old === CACHE) continue;
+      for (const { url } of await (await caches.open(old)).keys()) if (/\/data\/(lang\/|coran-)/.test(url) && !(await cache.match(url))) await cache.add(url).catch(() => {});
+    }
     await self.skipWaiting();
   })());
 });

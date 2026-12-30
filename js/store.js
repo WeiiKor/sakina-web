@@ -2,11 +2,20 @@
 
 const KEY = 'sakina.settings';
 
-const FIRST_LANG = ['tr', 'en', 'ar'].find((l) => navigator.language?.startsWith(l)) || 'fr';
+/** Langues de l'app. Les quatre premières sont écrites dans le code, les autres dans data/lang/<code>.json. */
+export const LANG_CODES = ['fr', 'tr', 'en', 'ar']; // les 17 autres attendent dans tools/langues (voir LISEZMOI.md)
+/** Celle de l'appareil si l'app la connaît, sinon l'anglais. */
+const FIRST_LANG = (() => {
+  const own = navigator.language || 'fr';
+  if (/^zh/i.test(own) && LANG_CODES.includes('zh-Hans')) return /hant|tw|hk|mo/i.test(own) ? 'zh-Hant' : 'zh-Hans';
+  if (/^in\b/.test(own) && LANG_CODES.includes('id')) return 'id'; // ancien code de l'indonésien, encore envoyé par des Android
+  const short = own.slice(0, 2).toLowerCase();
+  return LANG_CODES.includes(short) ? short : 'en';
+})();
 const FIRST_TAFSIR = { fr: 'fr-ibn-kathir', tr: 'turkish-mokhtasar', en: 'en-tafisr-ibn-kathir', ar: 'ar-tafsir-muyassar' };
 
 const DEFAULTS = {
-  lang: FIRST_LANG,           // 'fr' | 'tr' | 'en' | 'ar'
+  lang: FIRST_LANG,           // voir LANG_CODES
   place: null,            // { name, lat, lon, tz }
   theme: 'light',         // 'light' | 'dark' | 'auto'
   palette: 'beige',       // identifiant de js/palette.js, ou une couleur libre « lch:teinte:intensité »
@@ -42,7 +51,7 @@ const DEFAULTS = {
   said: {},               // invocations comptées : { [chapitre]: { at, n: { [rang]: fois } } }
   tasbih: { phrase: 0, target: 33, count: 0, total: 0 },
   tajwidLang: FIRST_LANG === 'ar' ? 'ar' : 'fr',       // 'fr' | 'ar' | 'both'
-  tafsir: FIRST_TAFSIR[FIRST_LANG],
+  tafsir: FIRST_TAFSIR[FIRST_LANG] || FIRST_TAFSIR.en,
   installed: {},          // { [slug]: { bytes, date } }
   recited: {},            // récitations gardées : { 'récitateur/sourate': octets }
   lastRead: null,         // { surah, ayah } : suit la lecture toute seule
@@ -114,7 +123,7 @@ function fits(key, value) {
   const model = DEFAULTS[key];
   if (key === 'place') return value === null || (isSpot(value) && zoneExists(value.tz));
   if (key === 'mosque') return value === null || (isObject(value) && typeof value.name === 'string'); // saisie à la main, elle n'a pas de position
-  if (key === 'lang') return ['fr', 'tr', 'en', 'ar'].includes(value);
+  if (key === 'lang') return LANG_CODES.includes(value);
   if (key === 'tracker') return isObject(value) && Object.values(value).every(Array.isArray);
   if (key === 'fasted') return isObject(value) && Object.values(value).every(Array.isArray);
   if (model === null) return value === null || isObject(value);

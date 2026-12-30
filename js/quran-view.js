@@ -118,7 +118,7 @@ function surahList(all, current) {
       h('a', { href: `#/coran/${s.id}`, 'aria-current': s.id === current ? 'page' : null },
         h('span', { class: 'num id' }, String(s.id)),
         h('span', { class: 'names' }, h('strong', {}, s.name),
-          h('span', { class: 'muted' }, h('bdi', {}, s.meaning), ' · ', `${s.verses} versets`)),
+          h('span', { class: 'muted' }, h('bdi', {}, s.meaning), !current && ' · ', !current && `${s.verses} versets`)),
         h('span', { class: 'surah-end' }, marked(s.id) && icon('bookmarkOn'), ar(s.ar, 'surah-ar'))))) : [h('li', { class: 'state' }, `Aucune sourate pour « ${query} ».`)]));
   };
   draw();

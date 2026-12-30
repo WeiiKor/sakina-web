@@ -1,7 +1,7 @@
 // Rubrique Adhkar : les 132 chapitres et 267 invocations de Hisn al-Muslim, avec compteur.
 
 import { h, ar, icon, undoable, loading, failure, fetchJSON, fold, mainHead, subHead, backLink, part, menu, numbered } from './ui.js';
-import { LANG } from './i18n.js';
+import { LANG, own } from './i18n.js';
 import { settings, save } from './store.js';
 import { phonetic } from './phonetic.js';
 import { starButton, renderProgress } from './progress-view.js';
@@ -18,7 +18,7 @@ function listen(chapter, at = 0) {
   const id = idOf(chapter, at);
   if (isCurrent(id)) { toggle(); return; }
   const list = chapter.items.map((item, i) => ({ item, i })).filter(({ item }) => item.a);
-  playList(list.map(({ item, i }) => ({ title: `${chapter[LANG]} (${i + 1}/${chapter.items.length})`, url: audioOf(item), mark: idOf(chapter, i) })), Math.max(0, list.findIndex(({ i }) => i === at)), BY);
+  playList(list.map(({ item, i }) => ({ title: `${own(chapter)} (${i + 1}/${chapter.items.length})`, url: audioOf(item), mark: idOf(chapter, i) })), Math.max(0, list.findIndex(({ i }) => i === at)), BY);
 }
 
 // Chapitres mis en avant : ceux que l'on ouvre tous les jours.
@@ -36,7 +36,7 @@ const search = (oninput) => h('input', {
   type: 'search', class: 'field search', placeholder: 'Chercher : voyage, sommeil, pardon…', 'aria-label': 'Chercher une invocation',
   oninput: (e) => oninput(e.target.value),
 });
-const findIn = (chapters, q) => chapters.filter((c) => [c.fr, c.tr, c.en, c.ar, ...c.items.map((x) => x[LANG])].some((s) => fold(s).includes(q)));
+const findIn = (chapters, q) => chapters.filter((c) => [c.fr, c.tr, c.en, c.ar, ...c.items.map((x) => own(x))].some((s) => fold(s).includes(q)));
 const results = (found, query) => h('ul', { class: 'chapters' }, found.length ? found.map(chapterLink) : h('li', { class: 'state' }, `Aucune invocation pour « ${query} ».`));
 
 /** Matin et soir : deux entrées, avec ce qui a déjà été dit. */
@@ -44,7 +44,7 @@ function moments(chapters) {
   return menu(chapters.slice(0, 2).map((c) => {
     const said = saidCount(c);
     const all = toSayIn(c).length;
-    return { href: `#/adhkar/${c.id}`, icon: c.id === 'matin' ? 'sun' : 'moon', title: c[LANG], detail: said === all ? 'Tout est dit' : said > 0 ? `${said} sur ${all} dites` : `${all} invocations` };
+    return { href: `#/adhkar/${c.id}`, icon: c.id === 'matin' ? 'sun' : 'moon', title: own(c), detail: said === all ? 'Tout est dit' : said > 0 ? `${said} sur ${all} dites` : `${all} invocations` };
   }));
 }
 
@@ -87,7 +87,7 @@ function chapterLink(c) {
   const said = saidCount(c);
   const all = toSayIn(c).length;
   return h('li', {}, h('a', { href: `#/adhkar/${c.id}` },
-    h('span', { class: 'names' }, h('strong', {}, c[LANG]), ar(c.ar, 'muted')),
+    h('span', { class: 'names' }, h('strong', {}, own(c)), ar(c.ar, 'muted')),
     said > 0 ? h('span', { class: 'num said-count' }, said === all ? icon('check') : `${said}/${all}`) : h('span', { class: 'num muted' }, String(c.items.length))));
 }
 
@@ -120,7 +120,7 @@ function dhikr(item, index, chapter, onchange) {
   return h('li', { class: item.info ? 'dhikr info' : 'dhikr', id: idOf(chapter, index) },
     h('p', { class: 'dhikr-ar', lang: 'ar', dir: 'rtl' }, numbered(item.ar)),
     sound && h('p', { class: 'phonetic', lang: 'ar-Latn' }, sound),
-    LANG !== 'ar' && h('p', { class: 'meaning' }, item[LANG]),
+    LANG !== 'ar' && h('p', { class: 'meaning' }, own(item)),
     h('div', { class: 'dhikr-foot' },
       item.ref ? h('details', { class: 'source' }, h('summary', {}, 'Source'), h('p', { lang: 'ar', dir: 'rtl', class: 'ar' }, item.ref)) : h('span', { class: 'source' }),
       item.a && h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Écouter', onclick: () => listen(chapter, index) }, icon('play')),
@@ -152,7 +152,7 @@ function renderChapter(root, { all: chapters }, chapter) {
   drawProgress();
 
   list.classList.toggle('no-phonetic', !settings.adhkarPhonetic);
-  const link = (c, dir) => (c ? h('a', { href: `#/adhkar/${c.id}`, class: 'sibling' }, dir === 'back' && icon('back'), h('span', {}, c[LANG]), dir === 'next' && icon('next')) : h('span'));
+  const link = (c, dir) => (c ? h('a', { href: `#/adhkar/${c.id}`, class: 'sibling' }, dir === 'back' && icon('back'), h('span', {}, own(c)), dir === 'next' && icon('next')) : h('span'));
 
   root.replaceChildren(h('article', { class: 'chapter' },
     h('div', { class: 'chapter-bar' },
@@ -165,7 +165,7 @@ function renderChapter(root, { all: chapters }, chapter) {
           list.classList.toggle('no-phonetic', !settings.adhkarPhonetic);
         },
       }, 'Phonétique')),
-    h('header', { class: 'surah-head' }, h('h1', {}, chapter[LANG]), ar(chapter.ar, 'chapter-ar')),
+    h('header', { class: 'surah-head' }, h('h1', {}, own(chapter)), ar(chapter.ar, 'chapter-ar')),
     h('div', { class: 'listen-row' }, h('button', { type: 'button', class: 'btn', onclick: () => listen(chapter) }, icon('play'), chapter.items.length > 1 ? 'Écouter tout le chapitre' : 'Écouter')),
     progress, list,
     id === 'soir' && h('p', { class: 'muted note' }, 'Six invocations se disent autrement le soir. Elles n’ont pas de bouton d’écoute : l’enregistrement donne la formule du matin.'),

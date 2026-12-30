@@ -2,7 +2,7 @@
 
 import { h, ar, icon, menu, subHead, openPanel, closePanel, toast, undoable, segmented, loading, failure, fetchJSON, numbered } from './ui.js';
 import { settings, save } from './store.js';
-import { LANG, LOCALE } from './i18n.js';
+import { LANG, LOCALE, own } from './i18n.js';
 import { surahs, getSurah } from './quran.js';
 import { recite } from './recitation.js';
 import { revisionPage } from './revision-view.js';
@@ -69,7 +69,7 @@ async function favoritesPage(root, alive, only = 'v') {
     const moment = a === 1 && momentOf(b);
     const chapter = moment ? momentChapter(book[0], moment) : book[a - 1];
     const item = moment ? chapter.items.find((x) => x.rank === b) : chapter.items[b - 1];
-    return { id, href: `#/adhkar/${chapter.id}`, title: chapter[LANG], arabic: numbered(item.ar), meaning: LANG === 'ar' ? '' : item[LANG] };
+    return { id, href: `#/adhkar/${chapter.id}`, title: own(chapter), arabic: numbered(item.ar), meaning: LANG === 'ar' ? '' : own(item) };
   }));
   if (!alive()) return;
   const draw = () => root.replaceChildren(pageHead(only === 'v' ? 'Versets favoris' : 'Invocations favorites', only === 'v' ? '#/coran' : '#/adhkar'),

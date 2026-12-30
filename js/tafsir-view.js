@@ -72,7 +72,7 @@ export function renderLibrary(root) {
   root.append(
     subHead('Tafsir', '#/coran'),
     h('p', { class: 'muted note' }, 'Le Coran est déjà dans l’app. Choisis ici les commentaires à garder sur l’appareil. Pour lire celui d’un verset, touche « Tafsir » sous ce verset dans le Coran.'),
-    ...[...new Set([LANG, 'ar', 'fr', 'tr', 'en'])].map((lang) => h('section', {},
+    ...[...new Set([LANG, 'ar', 'en', 'fr', 'tr'])].filter((lang) => LANG_NAMES[lang]).map((lang) => h('section', {},
       h('h2', {}, LANG_NAMES[lang]),
       h('ul', { class: 'modules' }, TAFSIRS.filter((t) => t.lang === lang).map(moduleRow)))),
   );

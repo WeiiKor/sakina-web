@@ -2,7 +2,7 @@
 
 import { h, svg, icon, segmented, toast, undoable, openPanel, subHead, part, menu } from './ui.js';
 import { settings, save } from './store.js';
-import { LANG, LOCALE, t } from './i18n.js';
+import { LANG, LOCALE, t, L } from './i18n.js';
 import { DAILY_PRAYERS, timesFor, mainTime, aroundNow } from './schedule.js';
 import { clock, dateIn } from './prayer-times.js';
 import { isTicked, toggleTick } from './progress.js';
@@ -11,7 +11,7 @@ import { hawlSection } from './hawl.js';
 import { CURRENCIES, KARATS, metalPrices } from './metals.js';
 import { hijriText, eventsOn, hijriMonth, upcoming, ramadan, qibla, KAABA, zakat } from './calendar.js';
 import { KINDS, EVENTS } from './events.js';
-import { L, proofList } from './salat-view.js';
+import { proofList } from './salat-view.js';
 import { kaaba } from './kaaba.js';
 import { logo } from './logos.js';
 import { hadithPage } from './hadith-view.js';
@@ -171,11 +171,11 @@ function calendarPage(root) {
   const family = (kind, hint, extra) => part(L(KINDS[kind]), hint, h('ul', { class: `menu ${kind}` }, extra, upcoming(today, kind).map(row)));
   const weekly = EVENTS.find((e) => e.id === 'weekly');
 
-  root.replaceChildren(head('Calendrier hégirien'), h('div', { class: 'two-cols' }, month, h('div', { class: 'parts' },
+  root.replaceChildren(head('Calendrier hégirien'), h('div', { class: 'two-cols wide-top' }, month, h('div', { class: 'parts' },
     family('fast', 'Touche une ligne pour savoir pourquoi et comment', h('li', {}, h('button', { type: 'button', onclick: () => openEvent(weekly) },
       h('span', { class: 'menu-text' }, h('strong', {}, L(weekly.name)), h('span', { class: 'muted' }, 'Chaque semaine')), icon('next')))),
-    family('feast', 'On ne jeûne pas ces jours-là.'),
-    family('date', 'Dates connues, parfois discutées.'),
+    family('feast', 'On ne jeûne pas ces jours-là'),
+    family('date', 'Dates connues, parfois discutées'),
     h('p', { class: 'muted note' }, 'Calendrier calculé (Umm al-Qura). Selon l’observation de la lune dans ton pays, les dates peuvent changer d’un jour. Textes à faire relire par une personne de science.'))));
 }
 
@@ -242,7 +242,7 @@ function ramadanPage(root) {
   drawMonth();
 
   const due = settings.makeup.filter((x) => !x.done).length;
-  root.replaceChildren(head('Ramadan'), h('div', { class: 'two-cols' },
+  root.replaceChildren(head('Ramadan'), h('div', { class: 'two-cols wide-top' },
     h('div', { class: 'stack' },
       h('div', { class: 'card center' }, left, what, h('p', { class: 'muted' }, span(current[0].ms, current.at(-1).ms))),
       menu([{ href: '#/prieres/rattraper', icon: 'check', title: 'Jours à rattraper', detail: due ? `${due} jour${due > 1 ? 's' : ''} à jeûner` : 'Ajoute-les et coche-les au fur et à mesure' }]),

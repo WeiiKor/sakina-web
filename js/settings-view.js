@@ -19,9 +19,9 @@ export function languageList() {
   return h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Langue' }, LANGUAGES.map(([id, name]) => h('label', { lang: id },
     h('input', {
       type: 'radio', name: 'lang', value: id, checked: id === LANG,
-      onchange: () => { save({ lang: id, tafsir: DEFAULT_TAFSIR[id], tajwidLang: id === 'ar' ? 'ar' : 'fr' }); location.reload(); },
+      onchange: () => { save({ lang: id, tafsir: DEFAULT_TAFSIR[id] || DEFAULT_TAFSIR.en, tajwidLang: id === 'ar' ? 'ar' : 'fr' }); location.reload(); },
     }),
-    h('span', {}, document.createTextNode(name.replace(/ \(..\)$/, '')))))); // chaque langue dans sa langue, sans traduction
+    h('span', {}, document.createTextNode(name))))); // chaque langue dans sa langue, sans traduction
 }
 
 /** Explications dans ma langue, avec l'arabe à côté, ou en arabe seul. Le même choix vaut partout. */
